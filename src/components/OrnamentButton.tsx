@@ -22,13 +22,13 @@ export const OrnamentButton: React.FC<OrnamentButtonProps> = ({
   const isGift = type === 'gift';
 
   const openColorMap: Record<OrnamentPosition['hue'], string> = {
-    gold: 'border-[#F6D28B]/75 bg-[#D99B3C]/75 text-[#1B1004]',
-    copper: 'border-[#F6C49F]/70 bg-[#C86428]/75 text-white',
-    frost: 'border-[#E0F2FE]/70 bg-[#3B82A6]/75 text-white',
-    emerald: 'border-[#A7F3D0]/70 bg-[#197D56]/75 text-white',
+    gold: 'border-[#FFE8B8] bg-[#C88424]/95 text-white',
+    copper: 'border-[#FFD8B8] bg-[#B8531E]/95 text-white',
+    frost: 'border-[#E0F2FE] bg-[#256D91]/95 text-white',
+    emerald: 'border-[#A7F3D0] bg-[#146B49]/95 text-white',
   };
 
-  const shapeClass = isGift ? 'rounded-[5px]' : 'rounded-full';
+  const shapeClass = isGift ? 'rounded-md' : 'rounded-full';
 
   const stateLabel =
     state === 'locked'
@@ -43,40 +43,42 @@ export const OrnamentButton: React.FC<OrnamentButtonProps> = ({
       onClick={onClick}
       aria-label={stateLabel}
       style={{left: `${x}%`, top: `${y}%`}}
-      className={`group absolute -translate-x-1/2 -translate-y-1/2 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6D28B] ${
+      className={`group absolute -translate-x-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6D28B] ${
         isShaking ? 'animate-gentle-shake' : ''
       }`}
     >
-      {/* Halo discret pour la case du jour disponible */}
+      {/* Halo lumineux pour le jour disponible aujourd'hui */}
       {state === 'available' && (
         <span
           aria-hidden="true"
-          className="animate-halo-pulse pointer-events-none absolute h-7 w-7 rounded-full bg-[#E5A95C]/55 blur-[4px]"
+          className="animate-halo-pulse pointer-events-none absolute h-9 w-9 rounded-full bg-[#F6D28B]/70 blur-[5px]"
         />
       )}
 
-      {/* Pastille très discrète intégrée au sapin */}
+      {/* Pastille compacte mais très lisible grâce au fond contrasté et au contour net */}
       <span
-        className={`relative flex items-center justify-center transition-all duration-200 group-hover:scale-125 group-active:scale-95 ${shapeClass} ${
+        className={`relative flex items-center justify-center transition-transform duration-200 group-hover:scale-120 group-active:scale-95 ${shapeClass} ${
           isStar
-            ? 'h-6 w-6 sm:h-[26px] sm:w-[26px]'
-            : 'h-[18px] w-[18px] sm:h-[21px] sm:w-[21px]'
+            ? 'h-7 w-7 sm:h-8 sm:w-8'
+            : state === 'available'
+              ? 'h-7 w-7 sm:h-[30px] sm:w-[30px]'
+              : 'h-6 w-6 sm:h-[26px] sm:w-[26px]'
         } ${
           state === 'locked'
-            ? 'border border-white/25 bg-[#0A1410]/35 text-white/75 backdrop-blur-[1px] opacity-65 group-hover:opacity-100'
+            ? 'border border-[#E2E8F0]/65 bg-[#08120E]/88 text-[#F8FAFC] shadow-[0_2px_10px_rgba(0,0,0,0.9)] backdrop-blur-[2px]'
             : state === 'available'
-              ? 'border border-[#FFE8B8] bg-gradient-to-br from-[#FCE2A6] via-[#E5A95C] to-[#C86428] text-[#1A0E04] shadow-[0_0_10px_rgba(246,210,139,0.85)]'
-              : `border ${openColorMap[hue]} opacity-80 group-hover:opacity-100`
+              ? 'border-2 border-white bg-gradient-to-br from-[#FFF0BE] via-[#E5A95C] to-[#C86428] text-[#1A0E04] shadow-[0_0_16px_rgba(246,210,139,0.95)]'
+              : `border ${openColorMap[hue]} shadow-[0_2px_10px_rgba(0,0,0,0.85)]`
         }`}
       >
-        <span className="relative z-10 font-sans-ui text-[9px] sm:text-[10px] font-bold leading-none tabular-nums">
+        <span className="relative z-10 font-sans-ui text-[11px] sm:text-xs font-bold leading-none tabular-nums drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]">
           {day}
         </span>
 
         {hasVoucher && state !== 'locked' && (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-[#FFE8B8]"
+            className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full border border-[#08120E] bg-[#FFE8B8]"
             title="Contient un bon privilège"
           />
         )}
