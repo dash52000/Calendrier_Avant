@@ -1,4 +1,4 @@
-import {ArrowLeftRight, Music, Settings, Volume2, VolumeX} from 'lucide-react';
+import {ArrowLeftRight, Music, RefreshCw, Settings, Volume2, VolumeX} from 'lucide-react';
 import React from 'react';
 import {PWAInstallButton} from './PWAInstallButton';
 
@@ -9,6 +9,8 @@ interface TopBarProps {
   onToggleSound: () => void;
   musicBoxEnabled: boolean;
   onToggleMusicBox: () => void;
+  onRefresh: () => void;
+  refreshing: boolean;
   onOpenSettings: () => void;
   previewUnlocked: boolean;
 }
@@ -20,6 +22,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   onToggleSound,
   musicBoxEnabled,
   onToggleMusicBox,
+  onRefresh,
+  refreshing,
   onOpenSettings,
   previewUnlocked,
 }) => {
@@ -52,6 +56,20 @@ export const TopBar: React.FC<TopBarProps> = ({
               <span className="sm:hidden">Profils</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/10 bg-[#10241C]/80 text-[#CBDAD3] transition-all active:scale-95 hover:bg-[#163025] hover:text-white disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C]"
+            aria-label="Actualiser et synchroniser"
+            title="Actualiser et synchroniser"
+          >
+            <RefreshCw
+              className={`h-4 w-4 text-[#E5A95C] ${refreshing ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
 
           <button
             type="button"

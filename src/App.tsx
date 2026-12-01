@@ -20,7 +20,8 @@ import {
   fetchDriveProfiles,
 } from './services/driveService';
 import {
-  subscribeCalendarProgress,
+  refreshProfilesProgressFromServer,
+  subscribeProfilesProgress,
   syncNote,
   syncOpenDay,
   syncReaction,
@@ -103,6 +104,7 @@ export default function App() {
   const [sourceMode, setSourceMode] = useState<DataSourceMode>('demo');
   const [loadingProfiles, setLoadingProfiles] = useState<boolean>(true);
   const [loadingProfileContent, setLoadingProfileContent] = useState<boolean>(false);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
   const [driveError, setDriveError] = useState<string | null>(null);
   const [viewingHome, setViewingHome] = useState<boolean>(true);
 
@@ -178,15 +180,26 @@ export default function App() {
   const activeCalendarId =
     sourceMode === 'drive' && effectiveFolderId ? effectiveFolderId : 'demo';
 
+  const profileIdsKey = useMemo(
+    () => profiles.map((p) => p.id).join('|'),
+    [profiles]
+  );
+
   // Synchronisation temps réel Firestore partagée entre tous les appareils
   useEffect(() => {
-    const unsubscribe = subscribeCalendarProgress(activeCalendarId, (remoteMap) => {
-      setProgressMap(remoteMap);
-    });
+    const ids = profileIdsKey ? profileIdsKey.split('|') : [];
+    if (ids.length === 0) return;
+    const unsubscribe = subscribeProfilesProgress(
+      activeCalendarId,
+      ids,
+      (remoteMap) => {
+        setProgressMap(remoteMap);
+      }
+    );
     return () => {
       unsubscribe();
     };
-  }, [activeCalendarId]);
+  }, [activeCalendarId, profileIdsKey]);
 
   const activeProfile = useMemo(
     () => profiles.find((p) => p.id === settings.activeProfileId) ?? null,
@@ -533,6 +546,65 @@ export default function App() {
 
   const showTreeView = Boolean(activeProfile && !viewingHome);
 
+  const handleRefreshSync = async () => {
+    if (refreshing) return;
+    triggerHaptic('light');
+    setRefreshing(true);
+
+    let nextCalendarId = activeCalendarId;
+    let nextProfileIds = profiles.map((p) => p.id);
+
+    try {
+      if (isDriveConfigured(effectiveApiKey, effectiveFolderId)) {
+        try {
+          const driveProfiles = await fetchDriveProfiles(
+            effectiveApiKey,
+            effectiveFolderId
+          );
+          let updatedProfiles = driveProfiles;
+
+          if (showTreeView && activeProfile) {
+            const currentDriveProfile = driveProfiles.find(
+              (p) => p.id === activeProfile.id
+            );
+            if (currentDriveProfile) {
+              const hydrated = await fetchDriveProfileContents(
+                effectiveApiKey,
+                currentDriveProfile
+              );
+              updatedProfiles = driveProfiles.map((p) =>
+                p.id === hydrated.id ? hydrated : p
+              );
+            }
+          }
+
+          setProfiles(updatedProfiles);
+          setSourceMode('drive');
+          setDriveError(null);
+          nextCalendarId = effectiveFolderId;
+          nextProfileIds = updatedProfiles.map((p) => p.id);
+        } catch (err) {
+          const message =
+            err instanceof Error
+              ? err.message
+              : 'Erreur de connexion à Google Drive';
+          setDriveError(message);
+        }
+      }
+
+      if (nextProfileIds.length > 0) {
+        const remoteMap = await refreshProfilesProgressFromServer(
+          nextCalendarId,
+          nextProfileIds
+        );
+        setProgressMap(remoteMap);
+      }
+      triggerHaptic('success');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   useEffect(() => {
     if (showTreeView && settings.soundEnabled) {
       startFireplaceCrackle();
@@ -565,6 +637,8 @@ export default function App() {
           onToggleSound={handleToggleSound}
           musicBoxEnabled={settings.musicBoxEnabled}
           onToggleMusicBox={handleToggleMusicBox}
+          onRefresh={() => void handleRefreshSync()}
+          refreshing={refreshing}
           onOpenSettings={() => setSettingsOpen(true)}
           previewUnlocked={settings.previewUnlocked}
         />
@@ -602,6 +676,8 @@ export default function App() {
                 loadingContent={loadingProfileContent}
                 onOrnamentClick={handleOrnamentClick}
                 onChangeProfile={handleChangeProfile}
+                onRefresh={() => void handleRefreshSync()}
+                refreshing={refreshing}
                 onOpenSettings={() => setSettingsOpen(true)}
               />
             </motion.div>

@@ -7,6 +7,7 @@ import {
   Lock,
   Moon,
   Music,
+  RefreshCw,
   Settings,
   Sparkles,
   Star,
@@ -45,6 +46,8 @@ interface AdventTreeStageProps {
   loadingContent: boolean;
   onOrnamentClick: (day: number) => void;
   onChangeProfile: () => void;
+  onRefresh: () => void;
+  refreshing: boolean;
   onOpenSettings: () => void;
 }
 
@@ -83,6 +86,8 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
   loadingContent,
   onOrnamentClick,
   onChangeProfile,
+  onRefresh,
+  refreshing,
   onOpenSettings,
 }) => {
   const [treeImgError, setTreeImgError] = useState(false);
@@ -163,11 +168,25 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
           </span>
         </button>
 
-        <div className="flex shrink-0 items-center gap-1 rounded-2xl border border-white/12 bg-[#091510]/85 p-1 backdrop-blur-md shadow-lg">
+        <div className="flex shrink-0 items-center gap-0.5 rounded-2xl border border-white/12 bg-[#091510]/85 p-1 backdrop-blur-md shadow-lg sm:gap-1">
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            className="flex h-8 w-8 items-center justify-center rounded-xl text-[#CBDAD3] transition-all active:scale-90 hover:bg-white/8 hover:text-white disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] sm:h-9 sm:w-9"
+            aria-label="Actualiser et synchroniser"
+            title="Actualiser et synchroniser"
+          >
+            <RefreshCw
+              className={`h-4 w-4 text-[#E5A95C] ${refreshing ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+
           <button
             type="button"
             onClick={onToggleMusicBox}
-            className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] ${
+            className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] sm:h-9 sm:w-9 ${
               musicActive
                 ? 'bg-[#D97736]/30 text-[#F6D28B]'
                 : 'text-[#8FA89C] hover:bg-white/8 hover:text-white'
@@ -185,7 +204,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
           <button
             type="button"
             onClick={onToggleSound}
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#CBDAD3] transition-all active:scale-90 hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C]"
+            className="flex h-8 w-8 items-center justify-center rounded-xl text-[#CBDAD3] transition-all active:scale-90 hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] sm:h-9 sm:w-9"
             aria-label={soundEnabled ? 'Couper les sons festifs' : 'Activer les sons festifs'}
             title={soundEnabled ? 'Sons activés' : 'Sons coupés'}
           >
@@ -199,7 +218,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
           <button
             type="button"
             onClick={onToggleNightDimmer}
-            className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] ${
+            className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] sm:h-9 sm:w-9 ${
               nightDimmerEnabled
                 ? 'bg-[#D97736]/30 text-[#FFE8B8]'
                 : 'text-[#CBDAD3] hover:bg-white/8 hover:text-white'
@@ -221,7 +240,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="inline-flex h-9 items-center gap-1 rounded-xl bg-white/8 px-2 text-xs font-semibold text-[#F2F6F4] transition-all active:scale-90 hover:bg-white/14 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C]"
+            className="inline-flex h-8 items-center gap-1 rounded-xl bg-white/8 px-2 text-xs font-semibold text-[#F2F6F4] transition-all active:scale-90 hover:bg-white/14 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] sm:h-9"
             title="Voir les cadeaux et l'album souvenirs"
             aria-label="Cadeaux et album souvenirs"
           >
@@ -234,7 +253,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
           <button
             type="button"
             onClick={onOpenSettings}
-            className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] ${
+            className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] sm:h-9 sm:w-9 ${
               previewUnlocked || effectiveDecemberDay === 0
                 ? 'bg-[#D97736]/25 text-[#F6D28B]'
                 : 'text-[#9CB3A8] hover:bg-white/8 hover:text-white'

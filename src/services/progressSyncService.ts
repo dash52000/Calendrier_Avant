@@ -1,11 +1,9 @@
 import {
-  collection,
   doc,
+  getDocFromServer,
   onSnapshot,
-  query,
   runTransaction,
   serverTimestamp,
-  where,
 } from 'firebase/firestore';
 import {db, handleFirestoreError, OperationType} from '../firebase';
 import {ProfileProgress, ReactionId} from '../types/advent';
@@ -107,32 +105,81 @@ function toProfileProgress(data: Record<string, unknown>): ProfileProgress {
   };
 }
 
-export function subscribeCalendarProgress(
+export function subscribeProfilesProgress(
   calendarId: string,
+  profileIds: string[],
   onProgressUpdate: (map: Record<string, ProfileProgress>) => void
 ): () => void {
   const safeCalendarId = sanitizeId(calendarId);
-  const q = query(
-    collection(db, COLLECTION_NAME),
-    where('calendarId', '==', safeCalendarId)
+  const uniqueProfileIds = Array.from(new Set(profileIds.filter(Boolean)));
+
+  if (uniqueProfileIds.length === 0) {
+    return () => {};
+  }
+
+  const latestMap: Record<string, ProfileProgress> = {};
+  const unsubscribes: Array<() => void> = [];
+
+  for (const profileId of uniqueProfileIds) {
+    const safeProfileId = sanitizeId(profileId);
+    const docId = buildCompositeId(safeCalendarId, safeProfileId);
+    const docPath = `${COLLECTION_NAME}/${docId}`;
+    const ref = doc(db, COLLECTION_NAME, docId);
+
+    const unsub = onSnapshot(
+      ref,
+      (docSnap) => {
+        if (docSnap.exists()) {
+          latestMap[profileId] = toProfileProgress(
+            docSnap.data() as Record<string, unknown>
+          );
+        } else {
+          delete latestMap[profileId];
+        }
+        onProgressUpdate({...latestMap});
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, docPath);
+      }
+    );
+
+    unsubscribes.push(unsub);
+  }
+
+  return () => {
+    for (const unsub of unsubscribes) {
+      unsub();
+    }
+  };
+}
+
+export async function refreshProfilesProgressFromServer(
+  calendarId: string,
+  profileIds: string[]
+): Promise<Record<string, ProfileProgress>> {
+  const safeCalendarId = sanitizeId(calendarId);
+  const uniqueProfileIds = Array.from(new Set(profileIds.filter(Boolean)));
+  const result: Record<string, ProfileProgress> = {};
+
+  await Promise.all(
+    uniqueProfileIds.map(async (profileId) => {
+      const safeProfileId = sanitizeId(profileId);
+      const docId = buildCompositeId(safeCalendarId, safeProfileId);
+      const docPath = `${COLLECTION_NAME}/${docId}`;
+      try {
+        const snap = await getDocFromServer(doc(db, COLLECTION_NAME, docId));
+        if (snap.exists()) {
+          result[profileId] = toProfileProgress(
+            snap.data() as Record<string, unknown>
+          );
+        }
+      } catch (error) {
+        handleFirestoreError(error, OperationType.GET, docPath);
+      }
+    })
   );
 
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const nextMap: Record<string, ProfileProgress> = {};
-      snapshot.forEach((docSnap) => {
-        const data = docSnap.data() as Record<string, unknown>;
-        const profileId =
-          typeof data.profileId === 'string' ? data.profileId : docSnap.id;
-        nextMap[profileId] = toProfileProgress(data);
-      });
-      onProgressUpdate(nextMap);
-    },
-    (error) => {
-      handleFirestoreError(error, OperationType.LIST, COLLECTION_NAME);
-    }
-  );
+  return result;
 }
 
 async function mutateProfileProgress(

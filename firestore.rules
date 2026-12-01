@@ -77,10 +77,9 @@ service cloud.firestore {
       allow get: if request.time != null;
     }
 
-    // Shared real-time Advent calendar progress per profile
+    // Shared real-time Advent calendar progress per profile (direct doc reads only, no collection listing)
     match /profile_progress/{progressId} {
       allow get: if isValidCompositeId(progressId);
-      allow list: if isValidId(resource.data.calendarId) && isValidId(resource.data.profileId);
 
       allow create: if isValidCompositeId(progressId)
         && isValidProgress(incoming())
