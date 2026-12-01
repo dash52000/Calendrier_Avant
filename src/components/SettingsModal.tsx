@@ -27,6 +27,10 @@ interface SettingsModalProps {
     day: number,
     miniGame: DayMiniGame | null
   ) => Promise<void>;
+  onBatchSaveGamesToSite: (
+    profileId: string,
+    updates: Record<number, DayMiniGame | null>
+  ) => Promise<void>;
   onRefreshDriveProfile: (profileId: string) => Promise<void>;
   onResetProfileProgress: (profileId: string) => void;
   onResetProgress: () => void;
@@ -44,6 +48,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onConnectDrive,
   onUseDemo,
   onSaveGameToSite,
+  onBatchSaveGamesToSite,
   onRefreshDriveProfile,
   onResetProfileProgress,
   onResetProgress,
@@ -396,6 +401,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               sourceMode={sourceMode}
               defaultProfileId={settings.activeProfileId}
               onSaveGameToSite={onSaveGameToSite}
+              onBatchSaveGamesToSite={onBatchSaveGamesToSite}
               onDriveFileUploaded={onRefreshDriveProfile}
             />
 

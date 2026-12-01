@@ -30,6 +30,7 @@ import {
   syncResetCalendar,
   syncResetProfile,
   syncSaveCustomGame,
+  syncBatchSaveCustomGames,
 } from './services/progressSyncService';
 import {
   AdventProfile,
@@ -593,6 +594,35 @@ export default function App() {
     await syncSaveCustomGame(activeCalendarId, profileId, day, miniGame);
   };
 
+  const handleBatchSaveGamesToSite = async (
+    profileId: string,
+    updates: Record<number, DayMiniGame | null>
+  ) => {
+    setProgressMap((prev) => {
+      const current = prev[profileId] ?? {
+        openedDays: [],
+        redeemedVouchers: {},
+      };
+      const nextCustomGames = {...(current.customGames ?? {})};
+      for (const [dayStr, game] of Object.entries(updates)) {
+        const day = Number(dayStr);
+        if (!game) {
+          delete nextCustomGames[day];
+        } else {
+          nextCustomGames[day] = game;
+        }
+      }
+      return {
+        ...prev,
+        [profileId]: {
+          ...current,
+          customGames: nextCustomGames,
+        },
+      };
+    });
+    await syncBatchSaveCustomGames(activeCalendarId, profileId, updates);
+  };
+
   const handleRefreshDriveProfile = async (profileId: string) => {
     if (sourceMode !== 'drive' || !effectiveApiKey) return;
     const target = profiles.find((p) => p.id === profileId);
@@ -828,6 +858,7 @@ export default function App() {
         onConnectDrive={handleConnectDrive}
         onUseDemo={handleUseDemo}
         onSaveGameToSite={handleSaveGameToSite}
+        onBatchSaveGamesToSite={handleBatchSaveGamesToSite}
         onRefreshDriveProfile={handleRefreshDriveProfile}
         onResetProfileProgress={handleResetProfileProgress}
         onResetProgress={handleResetProgress}

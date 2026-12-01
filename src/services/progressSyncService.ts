@@ -439,6 +439,30 @@ export async function syncSaveCustomGame(
   });
 }
 
+export async function syncBatchSaveCustomGames(
+  calendarId: string,
+  profileId: string,
+  updates: Record<number, DayMiniGame | null>
+): Promise<void> {
+  await mutateProfileProgress(calendarId, profileId, (curr) => {
+    const nextCustomGames = {...curr.customGames};
+    for (const [dayStr, game] of Object.entries(updates)) {
+      const day = Number(dayStr);
+      if (!Number.isInteger(day) || day < 1 || day > 24) continue;
+      if (!game) {
+        delete nextCustomGames[String(day)];
+      } else {
+        nextCustomGames[String(day)] = JSON.stringify(game).slice(0, 6000);
+      }
+    }
+    return {
+      ...curr,
+      customGames: nextCustomGames,
+      changedFields: ['customGames'],
+    };
+  });
+}
+
 export async function syncResetProfile(
   calendarId: string,
   profileId: string

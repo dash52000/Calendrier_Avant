@@ -1,7 +1,9 @@
 import {
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Film,
+  Gamepad2,
   Gift,
   Heart,
   Lock,
@@ -92,7 +94,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
 }) => {
   const [treeImgError, setTreeImgError] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [drawerTab, setDrawerTab] = useState<'gifts' | 'album'>('gifts');
+  const [drawerTab, setDrawerTab] = useState<'gifts' | 'games' | 'album'>('gifts');
   const [albumIndex, setAlbumIndex] = useState(0);
 
   const openedCount = progress.openedDays.length;
@@ -368,6 +370,8 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
               progress.openedDays
             );
             const dayData = profile.days[ornament.day];
+            const customGame = progress.customGames?.[ornament.day];
+            const activeGame = customGame || dayData?.miniGame;
             return (
               <OrnamentButton
                 key={ornament.day}
@@ -375,6 +379,8 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
                 state={state}
                 isShaking={shakingDay === ornament.day}
                 hasVoucher={Boolean(dayData?.voucherText)}
+                hasGame={Boolean(activeGame)}
+                gameType={activeGame?.type}
                 onClick={() => onOrnamentClick(ornament.day)}
               />
             );
@@ -443,29 +449,41 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
               </button>
             </div>
 
-            {/* Onglets Cadeaux / Album souvenirs */}
-            <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-[#081510] p-1">
+            {/* Onglets Cadeaux / Mini-jeux / Album souvenirs */}
+            <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-[#081510] p-1">
               <button
                 type="button"
                 onClick={() => setDrawerTab('gifts')}
-                className={`min-h-[38px] rounded-lg px-3 text-xs font-medium transition-colors ${
+                className={`min-h-[38px] rounded-lg px-2 text-xs font-medium transition-colors ${
                   drawerTab === 'gifts'
                     ? 'bg-[#163025] text-[#F6D28B]'
                     : 'text-[#9CB3A8] hover:text-white'
                 }`}
               >
-                Cadeaux ouverts
+                Cadeaux
+              </button>
+              <button
+                type="button"
+                onClick={() => setDrawerTab('games')}
+                className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors ${
+                  drawerTab === 'games'
+                    ? 'bg-[#163025] text-[#F6D28B]'
+                    : 'text-[#9CB3A8] hover:text-white'
+                }`}
+              >
+                <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Mini-jeux</span>
               </button>
               <button
                 type="button"
                 onClick={() => setDrawerTab('album')}
-                className={`min-h-[38px] rounded-lg px-3 text-xs font-medium transition-colors ${
+                className={`min-h-[38px] rounded-lg px-2 text-xs font-medium transition-colors ${
                   drawerTab === 'album'
                     ? 'bg-[#163025] text-[#F6D28B]'
                     : 'text-[#9CB3A8] hover:text-white'
                 }`}
               >
-                Album souvenirs
+                Album
               </button>
             </div>
 
@@ -519,6 +537,108 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
                       </button>
                     );
                   })}
+                </div>
+              ) : drawerTab === 'games' ? (
+                /* Vue détaillée des Mini-jeux pour ce profil */
+                <div className="space-y-2">
+                  <p className="text-xs text-[#9CB3A8]">
+                    Défis et jeux interactifs de l'Avent configurés pour {profile.name} :
+                  </p>
+                  {Array.from({length: 24}, (_, i) => i + 1)
+                    .map((day) => {
+                      const dayData = profile.days[day];
+                      const customGame = progress.customGames?.[day];
+                      const activeGame = customGame || dayData?.miniGame;
+                      const isCompleted = Boolean(progress.completedGames?.[day]);
+                      const isOpened = progress.openedDays.includes(day);
+                      return {day, activeGame, isCompleted, isOpened};
+                    })
+                    .filter((item) => Boolean(item.activeGame))
+                    .length === 0 ? (
+                    <div className="rounded-xl border border-white/10 bg-[#12271F] p-4 text-center">
+                      <Gamepad2 className="mx-auto h-6 w-6 text-[#E5A95C]" />
+                      <p className="mt-2 text-xs font-medium text-white">
+                        Aucun mini-jeu configuré pour l'instant
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#9CB3A8]">
+                        Vous pouvez en ajouter en un clic depuis les Réglages (PIN 1225).
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrawerOpen(false);
+                          onOpenSettings();
+                        }}
+                        className="mt-3 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#D97736] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#c5672a]"
+                      >
+                        <Settings className="h-3.5 w-3.5" />
+                        <span>Ouvrir l'éditeur de jeux</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {Array.from({length: 24}, (_, i) => i + 1)
+                        .map((day) => {
+                          const dayData = profile.days[day];
+                          const customGame = progress.customGames?.[day];
+                          const activeGame = customGame || dayData?.miniGame;
+                          const isCompleted = Boolean(progress.completedGames?.[day]);
+                          const isOpened = progress.openedDays.includes(day);
+                          if (!activeGame) return null;
+
+                          const labelMap: Record<string, string> = {
+                            sudoku: 'Sudoku',
+                            crossword: 'Mots fléchés',
+                            memory: 'Memory',
+                            wordsearch: 'Mots mêlés',
+                            wordle: 'Mot mystère',
+                            quiz: 'Quiz',
+                            sliding: 'Puzzle photo',
+                            riddle: 'Énigme',
+                          };
+
+                          return (
+                            <button
+                              key={day}
+                              type="button"
+                              onClick={() => {
+                                setDrawerOpen(false);
+                                onOrnamentClick(day);
+                              }}
+                              className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#12271F] p-3 text-left transition-colors hover:border-[#E5A95C]/45 hover:bg-[#183329]"
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E5A95C]/40 bg-[#D97736]/25 text-xs font-bold text-[#F6D28B] tabular-nums">
+                                  {day}
+                                </span>
+                                <div>
+                                  <p className="text-xs font-semibold text-white">
+                                    {activeGame.title || labelMap[activeGame.type] || 'Mini-jeu'}
+                                  </p>
+                                  <p className="text-[10px] text-[#9CB3A8]">
+                                    {labelMap[activeGame.type] || activeGame.type} ·{' '}
+                                    {isOpened ? 'Case ouverte' : 'À découvrir'}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="shrink-0">
+                                {isCompleted ? (
+                                  <span className="inline-flex items-center gap-1 rounded-md border border-[#6EE7B7]/40 bg-[#123828] px-2 py-0.5 text-[10px] font-semibold text-[#6EE7B7]">
+                                    <CheckCircle2 className="h-3 w-3" />
+                                    <span>Réussi</span>
+                                  </span>
+                                ) : (
+                                  <span className="rounded-md border border-white/10 bg-[#0B1A14] px-2 py-0.5 text-[10px] text-[#CBDAD3]">
+                                    Jouer
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                    </div>
+                  )}
                 </div>
               ) : (
                 /* Vue Diaporama Album Souvenirs de décembre */

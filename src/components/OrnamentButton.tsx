@@ -6,6 +6,8 @@ interface OrnamentButtonProps {
   state: DayState;
   isShaking: boolean;
   hasVoucher: boolean;
+  hasGame?: boolean;
+  gameType?: string;
   onClick: () => void;
 }
 
@@ -14,6 +16,8 @@ export const OrnamentButton: React.FC<OrnamentButtonProps> = ({
   state,
   isShaking,
   hasVoucher,
+  hasGame = false,
+  gameType,
   onClick,
 }) => {
   const {day, x, y, type, hue} = ornament;
@@ -81,6 +85,16 @@ export const OrnamentButton: React.FC<OrnamentButtonProps> = ({
             className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full border border-[#08120E] bg-[#FFE8B8]"
             title="Contient un bon privilège"
           />
+        )}
+
+        {hasGame && (
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-1 -left-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#08120E] bg-gradient-to-br from-[#D97736] to-[#E5A95C] text-[8px] text-[#1A0E04] shadow-xs"
+            title={gameType ? `Contient un mini-jeu (${gameType})` : 'Contient un mini-jeu'}
+          >
+            🎮
+          </span>
         )}
       </span>
     </button>
