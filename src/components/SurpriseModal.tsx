@@ -1,32 +1,65 @@
-import {CheckCircle2, Film, ImageOff, Sparkles, Ticket, X} from 'lucide-react';
+import {
+  CheckCircle2,
+  Film,
+  Heart,
+  ImageOff,
+  Smile,
+  Sparkles,
+  Star,
+  Ticket,
+  X,
+} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
 import React, {useEffect, useState} from 'react';
-import {DaySurprise} from '../types/advent';
+import {DaySurprise, ReactionId} from '../types/advent';
 
 interface SurpriseModalProps {
   isOpen: boolean;
   profileName: string;
   surprise: DaySurprise | null;
   redeemedAt?: string;
+  reaction?: ReactionId;
+  note?: string;
   onClose: () => void;
   onRedeemVoucher: (day: number) => void;
+  onSelectReaction: (day: number, reaction: ReactionId | null) => void;
+  onSaveNote: (day: number, note: string) => void;
 }
+
+const REACTION_OPTIONS: Array<{
+  id: ReactionId;
+  label: string;
+  Icon: React.FC<{className?: string}>;
+}> = [
+  {id: 'heart', label: 'Coup de cœur', Icon: Heart},
+  {id: 'magic', label: 'Magique', Icon: Sparkles},
+  {id: 'joy', label: 'Joyeux', Icon: Smile},
+  {id: 'star', label: 'Inoubliable', Icon: Star},
+];
 
 export const SurpriseModal: React.FC<SurpriseModalProps> = ({
   isOpen,
   profileName,
   surprise,
   redeemedAt,
+  reaction,
+  note,
   onClose,
   onRedeemVoucher,
+  onSelectReaction,
+  onSaveNote,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [draftNote, setDraftNote] = useState(note ?? '');
+  const [noteSavedFeedback, setNoteSavedFeedback] = useState(false);
 
   useEffect(() => {
     setImgFailed(false);
     setVideoFailed(false);
-  }, [surprise?.day, surprise?.imageUrl, surprise?.videoUrl]);
+    setDraftNote(note ?? '');
+    setNoteSavedFeedback(false);
+  }, [surprise?.day, surprise?.imageUrl, surprise?.videoUrl, note]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -43,6 +76,14 @@ export const SurpriseModal: React.FC<SurpriseModalProps> = ({
         month: 'long',
       })
     : null;
+
+  const handleSaveNoteSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!surprise) return;
+    onSaveNote(surprise.day, draftNote.trim());
+    setNoteSavedFeedback(true);
+    window.setTimeout(() => setNoteSavedFeedback(false), 2200);
+  };
 
   return (
     <AnimatePresence>
@@ -176,9 +217,7 @@ export const SurpriseModal: React.FC<SurpriseModalProps> = ({
                   {redeemedAt ? (
                     <div className="flex items-center gap-2 text-xs font-semibold text-[#6EE7B7]">
                       <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>
-                        Bon validé et utilisé le {formattedRedeemedDate}
-                      </span>
+                      <span>Bon validé et utilisé le {formattedRedeemedDate}</span>
                     </div>
                   ) : (
                     <button
@@ -205,6 +244,65 @@ export const SurpriseModal: React.FC<SurpriseModalProps> = ({
                 </p>
               </div>
             )}
+
+            {/* Réaction & petit mot souvenir mémorisés localement */}
+            <div className="mb-5 rounded-2xl border border-white/10 bg-[#0B1913]/85 p-4">
+              <p className="text-xs font-medium text-[#CBDAD3]">
+                Votre réaction sur cette surprise
+              </p>
+              <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {REACTION_OPTIONS.map(({id, label, Icon}) => {
+                  const selected = reaction === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() =>
+                        onSelectReaction(surprise.day, selected ? null : id)
+                      }
+                      className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                        selected
+                          ? 'border-[#E5A95C] bg-[#D97736]/25 text-[#F6D28B]'
+                          : 'border-white/10 bg-[#12271F] text-[#B6C7BF] hover:border-white/20 hover:text-white'
+                      }`}
+                    >
+                      <Icon
+                        className={`h-3.5 w-3.5 ${selected ? 'fill-current' : ''}`}
+                      />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <form onSubmit={handleSaveNoteSubmit} className="mt-3">
+                <label htmlFor="day-memory-note" className="sr-only">
+                  Ajouter un petit mot souvenir
+                </label>
+                <textarea
+                  id="day-memory-note"
+                  rows={2}
+                  value={draftNote}
+                  onChange={(e) => {
+                    setDraftNote(e.target.value);
+                    setNoteSavedFeedback(false);
+                  }}
+                  placeholder="Écrire un petit mot souvenir pour cette journée..."
+                  className="w-full rounded-xl border border-white/12 bg-[#07120E] px-3 py-2 text-xs text-white placeholder-[#6A8377] focus:outline-none focus:ring-2 focus:ring-[#E5A95C]"
+                />
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <span className="text-[11px] text-[#6EE7B7]">
+                    {noteSavedFeedback ? 'Petit mot enregistré' : ''}
+                  </span>
+                  <button
+                    type="submit"
+                    className="min-h-[36px] rounded-lg border border-white/12 bg-[#142B22] px-3 py-1.5 text-xs font-medium text-[#E2ECE7] transition-colors hover:bg-[#1B382D] hover:text-white"
+                  >
+                    Enregistrer le mot
+                  </button>
+                </div>
+              </form>
+            </div>
 
             <button
               type="button"

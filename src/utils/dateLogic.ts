@@ -79,3 +79,35 @@ export function formatLockedMessage(
     remaining > 1 ? 'jours' : 'jour'
   } avant de découvrir le ${day} décembre.`;
 }
+
+/**
+ * Retourne un texte court de compte à rebours avant Noël (J-X avant Noël).
+ */
+export function getChristmasCountdownText(
+  effectiveDecemberDay: number,
+  previewUnlocked: boolean,
+  simulatedDay: number | null,
+  now: Date = new Date()
+): string {
+  if (previewUnlocked && simulatedDay === null) {
+    return '24 jours débloqués';
+  }
+  if (previewUnlocked && simulatedDay !== null) {
+    if (simulatedDay >= 24) return 'Veille de Noël !';
+    const diff = 25 - simulatedDay;
+    return `J-${diff} avant Noël`;
+  }
+
+  const month = now.getMonth();
+  const date = now.getDate();
+
+  if (month === 11) {
+    if (date === 25) return 'Joyeux Noël !';
+    if (date > 25) return 'Fêtes de fin d’année';
+    if (date === 24) return 'C’est le Réveillon !';
+    return `J-${25 - date} avant Noël`;
+  }
+
+  const daysUntilChristmas = getDaysRemaining(25, now);
+  return `J-${daysUntilChristmas} avant Noël`;
+}

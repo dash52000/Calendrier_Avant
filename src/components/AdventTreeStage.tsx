@@ -1,8 +1,8 @@
-import {Gift, Lock, Sparkles, Ticket, X} from 'lucide-react';
+import {Gift, Heart, Lock, Sparkles, Star, Ticket, X} from 'lucide-react';
 import React, {useState} from 'react';
 import {getOrnamentLayout} from '../data/ornamentLayout';
 import {AdventProfile, ProfileProgress} from '../types/advent';
-import {getDayState} from '../utils/dateLogic';
+import {getChristmasCountdownText, getDayState} from '../utils/dateLogic';
 import {OrnamentButton} from './OrnamentButton';
 import {TreeGiftsPile} from './TreeGiftsPile';
 import {TreeSvgFallback} from './TreeSvgFallback';
@@ -20,6 +20,17 @@ interface AdventTreeStageProps {
   onOpenSettings: () => void;
 }
 
+const FINALE_STARS = [
+  {x: '55%', y: '10%', delay: '0s'},
+  {x: '38%', y: '24%', delay: '0.5s'},
+  {x: '72%', y: '28%', delay: '1.1s'},
+  {x: '28%', y: '44%', delay: '0.3s'},
+  {x: '79%', y: '46%', delay: '1.4s'},
+  {x: '46%', y: '56%', delay: '0.8s'},
+  {x: '22%', y: '67%', delay: '1.7s'},
+  {x: '76%', y: '69%', delay: '0.2s'},
+];
+
 export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
   profile,
   progress,
@@ -36,6 +47,12 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const openedCount = progress.openedDays.length;
+  const isGrandFinale = progress.openedDays.includes(24);
+  const countdownText = getChristmasCountdownText(
+    effectiveDecemberDay,
+    previewUnlocked,
+    simulatedDay
+  );
 
   const ornamentLayout = getOrnamentLayout(
     profile.isCustomDriveTree,
@@ -100,19 +117,36 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
           </div>
         )}
 
-        {/* Discret bandeau supérieur transparent */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between bg-gradient-to-b from-[#080705]/70 via-[#080705]/25 to-transparent px-3.5 pt-2.5 pb-6">
+        {/* Illumination spéciale du Grand Final lorsque la case 24 est ouverte */}
+        {isGrandFinale && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_55%_14%,rgba(246,210,139,0.28),transparent_58%)]" />
+            {FINALE_STARS.map((star, idx) => (
+              <span
+                key={idx}
+                style={{left: star.x, top: star.y, animationDelay: star.delay}}
+                className="animate-pulse absolute text-[#FFE8B8] drop-shadow-[0_0_8px_rgba(246,210,139,0.95)]"
+              >
+                <Star className="h-3 w-3 fill-current" />
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Discret bandeau supérieur transparent avec compte à rebours */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between bg-gradient-to-b from-[#080705]/75 via-[#080705]/30 to-transparent px-3.5 pt-2.5 pb-6">
           <div>
             <p className="font-display text-base sm:text-lg font-semibold text-white drop-shadow">
               {profile.name}
             </p>
-            <p className="text-[11px] text-[#F2E4D0]/90 tabular-nums drop-shadow">
-              {openedCount} / 24
-              {previewUnlocked && (
-                <span className="ml-2 text-[#F6D28B]">
-                  · {simulatedDay ? `Aperçu ${simulatedDay} déc.` : 'Aperçu'}
-                </span>
-              )}
+            <p className="text-[11px] text-[#F2E4D0]/95 tabular-nums drop-shadow">
+              <span>{openedCount} / 24</span>
+              <span aria-hidden="true" className="mx-1.5 text-[#F6D28B]/70">
+                ·
+              </span>
+              <span className="text-[#F6D28B]">
+                {isGrandFinale ? 'Étoile de Noël illuminée' : countdownText}
+              </span>
             </p>
           </div>
 
@@ -131,8 +165,8 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0A1712]/70 px-2.5 py-1 text-[11px] font-medium text-[#F2F6F4] backdrop-blur-sm transition-colors hover:bg-[#142B22]"
-              title="Voir les cadeaux et bons ouverts"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0A1712]/75 px-2.5 py-1 text-[11px] font-medium text-[#F2F6F4] backdrop-blur-sm transition-colors hover:bg-[#142B22]"
+              title="Voir les cadeaux, réactions et bons ouverts"
             >
               <Gift className="h-3.5 w-3.5 text-[#E5A95C]" aria-hidden="true" />
               <span className="tabular-nums">{openedCount}</span>
@@ -191,7 +225,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
         )}
       </div>
 
-      {/* Tiroir discret des souvenirs & bons ouverts */}
+      {/* Tiroir discret des souvenirs, réactions & bons ouverts */}
       {drawerOpen && (
         <div
           className="fixed inset-0 z-40 flex justify-end bg-black/60 backdrop-blur-xs"
@@ -203,7 +237,9 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-[#E5A95C]">Salon de {profile.name}</p>
+                <p className="text-xs font-medium text-[#E5A95C]">
+                  Salon de {profile.name} · {countdownText}
+                </p>
                 <h2 className="font-display text-xl font-semibold text-white">
                   Cadeaux ouverts ({openedCount} / 24)
                 </h2>
@@ -218,6 +254,13 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
               </button>
             </div>
 
+            {isGrandFinale && (
+              <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#F6D28B]/35 bg-[#D97736]/15 px-3.5 py-2.5 text-xs text-[#F6D28B]">
+                <Star className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
+                <span>Le grand final du 24 décembre illumine tout votre sapin !</span>
+              </div>
+            )}
+
             <div className="mt-5 flex-1 overflow-y-auto">
               {sortedOpened.length === 0 ? (
                 <p className="text-sm text-[#9CB3A8]">
@@ -229,6 +272,9 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
                   {sortedOpened.map((day) => {
                     const hasVoucher = Boolean(profile.days[day]?.voucherText);
                     const redeemed = Boolean(progress.redeemedVouchers[day]);
+                    const hasReactionOrNote = Boolean(
+                      progress.reactions?.[day] || progress.notes?.[day]?.trim()
+                    );
                     return (
                       <button
                         key={day}
@@ -237,9 +283,15 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
                           setDrawerOpen(false);
                           onOrnamentClick(day);
                         }}
-                        className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[#142B22] px-2.5 py-2 text-xs font-medium text-[#E2ECE7] hover:border-[#E5A95C]/45 hover:bg-[#1A372C] tabular-nums"
+                        className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-white/10 bg-[#142B22] px-2 py-2 text-xs font-medium text-[#E2ECE7] hover:border-[#E5A95C]/45 hover:bg-[#1A372C] tabular-nums"
                       >
                         <span>{day} déc.</span>
+                        {hasReactionOrNote && (
+                          <Heart
+                            aria-hidden="true"
+                            className="h-3 w-3 fill-[#E5A95C] text-[#E5A95C]"
+                          />
+                        )}
                         {hasVoucher && (
                           <Ticket
                             aria-hidden="true"

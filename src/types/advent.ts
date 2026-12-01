@@ -29,14 +29,19 @@ export interface AdventProfile {
   loaded: boolean;
 }
 
+export type ReactionId = 'heart' | 'magic' | 'joy' | 'star';
+
 export interface ProfileProgress {
   openedDays: number[];
   redeemedVouchers: Record<number, string>; // day -> ISO timestamp
+  reactions?: Record<number, ReactionId>;
+  notes?: Record<number, string>;
 }
 
 export interface AppSettings {
   activeProfileId: string | null;
   soundEnabled: boolean;
+  musicBoxEnabled: boolean;
   previewUnlocked: boolean;
   simulatedDay: number | null;
   customApiKey: string;

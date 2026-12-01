@@ -123,6 +123,92 @@ export function stopFireplaceCrackle(): void {
   }
 }
 
+let musicBoxTimer: number | null = null;
+let musicBoxActive = false;
+
+// Douce Nuit (Silent Night) — fréquences en Hz et durées relatives (boîte à musique)
+const MUSIC_BOX_MELODY: Array<[number, number]> = [
+  [392.0, 0.55], [440.0, 0.22], [392.0, 0.42], [329.63, 1.05],
+  [392.0, 0.55], [440.0, 0.22], [392.0, 0.42], [329.63, 1.05],
+  [587.33, 0.72], [587.33, 0.36], [493.88, 1.05],
+  [523.25, 0.72], [523.25, 0.36], [392.0, 1.05],
+  [440.0, 0.72], [440.0, 0.36], [523.25, 0.55], [493.88, 0.22], [440.0, 0.42],
+  [392.0, 0.55], [440.0, 0.22], [392.0, 0.42], [329.63, 1.15],
+  [440.0, 0.72], [440.0, 0.36], [523.25, 0.55], [493.88, 0.22], [440.0, 0.42],
+  [392.0, 0.55], [440.0, 0.22], [392.0, 0.42], [329.63, 1.15],
+  [587.33, 0.72], [587.33, 0.36], [659.25, 0.55], [587.33, 0.22], [493.88, 0.42],
+  [523.25, 0.95], [659.25, 1.15],
+  [523.25, 0.55], [392.0, 0.22], [329.63, 0.42], [392.0, 0.55], [349.23, 0.22], [293.66, 0.42],
+  [261.63, 1.65],
+];
+
+function playMusicBoxNote(ctx: AudioContext, freq: number): void {
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const harmonic = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const harmGain = ctx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq * 2, now);
+
+  harmonic.type = 'triangle';
+  harmonic.frequency.setValueAtTime(freq * 4, now);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.028, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+
+  harmGain.gain.setValueAtTime(0.0001, now);
+  harmGain.gain.linearRampToValueAtTime(0.007, now + 0.01);
+  harmGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+
+  osc.connect(gain);
+  harmonic.connect(harmGain);
+  gain.connect(ctx.destination);
+  harmGain.connect(ctx.destination);
+
+  osc.start(now);
+  harmonic.start(now);
+  osc.stop(now + 1.2);
+  harmonic.stop(now + 0.5);
+}
+
+/**
+ * Démarre une douce boîte à musique de Noël en boucle.
+ */
+export function startMusicBoxLoop(): void {
+  if (musicBoxActive) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  musicBoxActive = true;
+  let noteIndex = 0;
+
+  const tick = () => {
+    if (!musicBoxActive) return;
+    const currentCtx = getAudioContext();
+    if (currentCtx && currentCtx.state === 'running') {
+      const [freq, duration] = MUSIC_BOX_MELODY[noteIndex];
+      playMusicBoxNote(currentCtx, freq);
+      noteIndex = (noteIndex + 1) % MUSIC_BOX_MELODY.length;
+      musicBoxTimer = window.setTimeout(tick, duration * 1000);
+    } else {
+      musicBoxTimer = window.setTimeout(tick, 450);
+    }
+  };
+
+  musicBoxTimer = window.setTimeout(tick, 220);
+}
+
+export function stopMusicBoxLoop(): void {
+  musicBoxActive = false;
+  if (musicBoxTimer !== null) {
+    window.clearTimeout(musicBoxTimer);
+    musicBoxTimer = null;
+  }
+}
+
 /**
  * Doux carillon hivernal (accord célesta) lors de l'ouverture d'une surprise.
  */

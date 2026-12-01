@@ -22,13 +22,16 @@ import {
   AppSettings,
   DataSourceMode,
   ProfileProgress,
+  ReactionId,
 } from './types/advent';
 import {
   playFestiveChime,
   playLockedFrostTap,
   playVoucherValidated,
   startFireplaceCrackle,
+  startMusicBoxLoop,
   stopFireplaceCrackle,
+  stopMusicBoxLoop,
 } from './utils/audio';
 import {
   formatLockedMessage,
@@ -39,6 +42,7 @@ import {
 const DEFAULT_SETTINGS: AppSettings = {
   activeProfileId: null,
   soundEnabled: true,
+  musicBoxEnabled: false,
   previewUnlocked: false,
   simulatedDay: null,
   customApiKey: GOOGLE_API_KEY,
@@ -222,11 +226,55 @@ export default function App() {
     setSettings((prev) => ({...prev, soundEnabled: !prev.soundEnabled}));
   };
 
-  const triggerFestiveConfetti = () => {
+  const handleToggleMusicBox = () => {
+    setSettings((prev) => {
+      const nextMusic = !prev.musicBoxEnabled;
+      return {
+        ...prev,
+        musicBoxEnabled: nextMusic,
+        soundEnabled: nextMusic ? true : prev.soundEnabled,
+      };
+    });
+  };
+
+  const triggerFestiveConfetti = (day: number) => {
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
     if (prefersReducedMotion) return;
+
+    if (day === 24) {
+      // Grand final du 24 décembre : double salve étoilée dorée
+      void confetti({
+        particleCount: 110,
+        spread: 95,
+        origin: {y: 0.55},
+        shapes: ['star', 'circle'],
+        colors: ['#FFE8B8', '#E5A95C', '#F6D28B', '#D97736', '#BAE6FD'],
+        disableForReducedMotion: true,
+      });
+      window.setTimeout(() => {
+        void confetti({
+          particleCount: 70,
+          angle: 60,
+          spread: 60,
+          origin: {x: 0.1, y: 0.7},
+          shapes: ['star'],
+          colors: ['#FFE8B8', '#F6D28B', '#E5A95C'],
+          disableForReducedMotion: true,
+        });
+        void confetti({
+          particleCount: 70,
+          angle: 120,
+          spread: 60,
+          origin: {x: 0.9, y: 0.7},
+          shapes: ['star'],
+          colors: ['#FFE8B8', '#F6D28B', '#E5A95C'],
+          disableForReducedMotion: true,
+        });
+      }, 280);
+      return;
+    }
 
     void confetti({
       particleCount: 75,
@@ -280,7 +328,7 @@ export default function App() {
           },
         };
       });
-      triggerFestiveConfetti();
+      triggerFestiveConfetti(day);
       playFestiveChime(settings.soundEnabled);
     }
 
@@ -303,6 +351,52 @@ export default function App() {
             ...current.redeemedVouchers,
             [day]: new Date().toISOString(),
           },
+        },
+      };
+    });
+  };
+
+  const handleSelectReaction = (day: number, reaction: ReactionId | null) => {
+    if (!activeProfile) return;
+    setProgressMap((prev) => {
+      const current = prev[activeProfile.id] ?? {
+        openedDays: [],
+        redeemedVouchers: {},
+      };
+      const nextReactions = {...(current.reactions ?? {})};
+      if (reaction === null) {
+        delete nextReactions[day];
+      } else {
+        nextReactions[day] = reaction;
+      }
+      return {
+        ...prev,
+        [activeProfile.id]: {
+          ...current,
+          reactions: nextReactions,
+        },
+      };
+    });
+  };
+
+  const handleSaveNote = (day: number, noteText: string) => {
+    if (!activeProfile) return;
+    setProgressMap((prev) => {
+      const current = prev[activeProfile.id] ?? {
+        openedDays: [],
+        redeemedVouchers: {},
+      };
+      const nextNotes = {...(current.notes ?? {})};
+      if (!noteText) {
+        delete nextNotes[day];
+      } else {
+        nextNotes[day] = noteText;
+      }
+      return {
+        ...prev,
+        [activeProfile.id]: {
+          ...current,
+          notes: nextNotes,
         },
       };
     });
@@ -384,6 +478,17 @@ export default function App() {
     };
   }, [showTreeView, settings.soundEnabled]);
 
+  useEffect(() => {
+    if (showTreeView && settings.soundEnabled && settings.musicBoxEnabled) {
+      startMusicBoxLoop();
+    } else {
+      stopMusicBoxLoop();
+    }
+    return () => {
+      stopMusicBoxLoop();
+    };
+  }, [showTreeView, settings.soundEnabled, settings.musicBoxEnabled]);
+
   return (
     <div className="min-h-dvh text-[#F2F6F4]">
       <TopBar
@@ -391,6 +496,8 @@ export default function App() {
         onChangeProfile={handleChangeProfile}
         soundEnabled={settings.soundEnabled}
         onToggleSound={handleToggleSound}
+        musicBoxEnabled={settings.musicBoxEnabled}
+        onToggleMusicBox={handleToggleMusicBox}
         onOpenSettings={() => setSettingsOpen(true)}
         previewUnlocked={settings.previewUnlocked}
       />
@@ -436,8 +543,14 @@ export default function App() {
             ? activeProgress.redeemedVouchers[selectedDay]
             : undefined
         }
+        reaction={
+          selectedDay !== null ? activeProgress.reactions?.[selectedDay] : undefined
+        }
+        note={selectedDay !== null ? activeProgress.notes?.[selectedDay] : undefined}
         onClose={() => setSelectedDay(null)}
         onRedeemVoucher={handleRedeemVoucher}
+        onSelectReaction={handleSelectReaction}
+        onSaveNote={handleSaveNote}
       />
 
       <SettingsModal
