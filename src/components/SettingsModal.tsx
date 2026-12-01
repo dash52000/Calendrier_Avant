@@ -2,18 +2,32 @@ import {CheckCircle2, FolderSync, KeyRound, Lock, RotateCcw, Sparkles, X} from '
 import {AnimatePresence, motion} from 'motion/react';
 import React, {useEffect, useState} from 'react';
 import {DEFAULT_ADMIN_PIN, GOOGLE_API_KEY, ROOT_FOLDER_ID} from '../config/adventConfig';
-import {AdventProfile, AppSettings, DataSourceMode} from '../types/advent';
+import {
+  AdventProfile,
+  AppSettings,
+  DataSourceMode,
+  DayMiniGame,
+  ProfileProgress,
+} from '../types/advent';
+import {MiniGameEditor} from './MiniGameEditor';
 
 interface SettingsModalProps {
   isOpen: boolean;
   settings: AppSettings;
   profiles: AdventProfile[];
+  progressMap: Record<string, ProfileProgress>;
   sourceMode: DataSourceMode;
   onClose: () => void;
   onUnlockSession: () => void;
   onUpdateSettings: (partial: Partial<AppSettings>) => void;
   onConnectDrive: (apiKey: string, folderId: string) => Promise<{ok: boolean; message: string}>;
   onUseDemo: () => void;
+  onSaveGameToSite: (
+    profileId: string,
+    day: number,
+    miniGame: DayMiniGame | null
+  ) => Promise<void>;
+  onRefreshDriveProfile: (profileId: string) => Promise<void>;
   onResetProfileProgress: (profileId: string) => void;
   onResetProgress: () => void;
 }
@@ -22,12 +36,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   settings,
   profiles,
+  progressMap,
   sourceMode,
   onClose,
   onUnlockSession,
   onUpdateSettings,
   onConnectDrive,
   onUseDemo,
+  onSaveGameToSite,
+  onRefreshDriveProfile,
   onResetProfileProgress,
   onResetProgress,
 }) => {
@@ -359,10 +376,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <code className="text-[#CBDAD3]">01.mp4</code> (.mov/.m4v/.webm) pour une vidéo ·{' '}
                   <code className="text-[#CBDAD3]">01.txt</code> pour le mot doux ·{' '}
                   <code className="text-[#CBDAD3]">01_bon.txt</code> pour un bon privilège ·{' '}
+                  <code className="text-[#CBDAD3]">01_sudoku.txt</code> /{' '}
+                  <code className="text-[#CBDAD3]">01_motsfleches.txt</code> /{' '}
+                  <code className="text-[#CBDAD3]">01_memory.txt</code> /{' '}
+                  <code className="text-[#CBDAD3]">01_motsmeles.txt</code> /{' '}
+                  <code className="text-[#CBDAD3]">01_motmystere.txt</code> /{' '}
+                  <code className="text-[#CBDAD3]">01_quiz.txt</code> /{' '}
+                  <code className="text-[#CBDAD3]">01_puzzle.txt</code> /{' '}
+                  <code className="text-[#CBDAD3]">01_enigme.txt</code> pour les mini-jeux ·{' '}
                   <code className="text-[#CBDAD3]">arbre.png</code> (.jpg/.heic) pour un sapin sur mesure.
                 </p>
               </div>
             </form>
+
+            {/* Section 2.5 : Éditeur de mini-jeux & Tutoriel */}
+            <MiniGameEditor
+              profiles={profiles}
+              progressMap={progressMap}
+              sourceMode={sourceMode}
+              defaultProfileId={settings.activeProfileId}
+              onSaveGameToSite={onSaveGameToSite}
+              onDriveFileUploaded={onRefreshDriveProfile}
+            />
 
             {/* Section 3 : Réinitialisation partagée par profil ou globale */}
             <div className="space-y-4 rounded-2xl border border-white/10 bg-[#12271F] p-4">

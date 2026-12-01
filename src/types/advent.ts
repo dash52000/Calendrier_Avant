@@ -10,6 +10,46 @@ export interface OrnamentPosition {
   hue: OrnamentHue;
 }
 
+export type MiniGameType =
+  | 'sudoku'
+  | 'crossword'
+  | 'memory'
+  | 'wordsearch'
+  | 'wordle'
+  | 'quiz'
+  | 'sliding'
+  | 'riddle';
+
+export type SudokuDifficulty = 'facile' | 'moyen' | 'difficile';
+
+export interface CrosswordCustomEntry {
+  word: string;
+  clue: string;
+}
+
+export interface QuizQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+}
+
+export interface DayMiniGame {
+  type: MiniGameType;
+  title?: string;
+  difficulty?: SudokuDifficulty;
+  customSudokuString?: string;
+  theme?: string;
+  customEntries?: CrosswordCustomEntry[];
+  words?: string[];
+  memoryItems?: string[];
+  targetWord?: string;
+  hint?: string;
+  quizQuestions?: QuizQuestion[];
+  gridSize?: 3 | 4;
+  riddleQuestion?: string;
+  riddleAnswer?: string;
+}
+
 export interface DaySurprise {
   day: number;
   imageUrl?: string;
@@ -17,6 +57,7 @@ export interface DaySurprise {
   videoUrl?: string;
   text?: string;
   voucherText?: string;
+  miniGame?: DayMiniGame;
   hasContent: boolean;
 }
 
@@ -38,6 +79,8 @@ export interface ProfileProgress {
   redeemedVouchers: Record<number, string>; // day -> ISO timestamp
   reactions?: Record<number, ReactionId>;
   notes?: Record<number, string>;
+  completedGames?: Record<number, string>; // day -> ISO timestamp
+  customGames?: Record<number, DayMiniGame>; // day -> mini-jeu publié depuis l'éditeur du site
 }
 
 export interface AppSettings {

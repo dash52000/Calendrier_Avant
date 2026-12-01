@@ -35,6 +35,14 @@
           "type": "object",
           "description": "Map of day string ('1'..'24') to short personal memory note (max 500 chars)."
         },
+        "completedGames": {
+          "type": "object",
+          "description": "Map of day string ('1'..'24') to ISO completion timestamp for daily mini-games."
+        },
+        "customGames": {
+          "type": "object",
+          "description": "Map of day string ('1'..'24') to serialized mini-game configuration created directly in the on-site editor."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

@@ -6,7 +6,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import {db, handleFirestoreError, OperationType} from '../firebase';
-import {ProfileProgress, ReactionId} from '../types/advent';
+import {DayMiniGame, ProfileProgress, ReactionId} from '../types/advent';
 
 const COLLECTION_NAME = 'profile_progress';
 const VALID_REACTIONS = new Set<ReactionId>(['heart', 'magic', 'joy', 'star']);
@@ -76,11 +76,42 @@ function sanitizeNotes(raw: unknown): Record<string, string> {
   return out;
 }
 
+function sanitizeCustomGamesRaw(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const day = Number(k);
+    if (Number.isInteger(day) && day >= 1 && day <= 24 && typeof v === 'string') {
+      const trimmed = v.trim().slice(0, 6000);
+      if (trimmed) {
+        out[String(day)] = trimmed;
+      }
+    }
+  }
+  return out;
+}
+
+function parseCustomGamesMap(raw: Record<string, string>): Record<number, DayMiniGame> {
+  const out: Record<number, DayMiniGame> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    try {
+      const parsed = JSON.parse(v) as DayMiniGame;
+      if (parsed && typeof parsed.type === 'string') {
+        out[Number(k)] = parsed;
+      }
+    } catch {
+      // ignore invalid JSON entry
+    }
+  }
+  return out;
+}
+
 function toProfileProgress(data: Record<string, unknown>): ProfileProgress {
   const openedDays = sanitizeOpenedDays(data.openedDays);
   const redeemedVouchersRaw = sanitizeVouchers(data.redeemedVouchers);
   const reactionsRaw = sanitizeReactions(data.reactions);
   const notesRaw = sanitizeNotes(data.notes);
+  const customGamesRaw = sanitizeCustomGamesRaw(data.customGames);
 
   const redeemedVouchers: Record<number, string> = {};
   for (const [k, v] of Object.entries(redeemedVouchersRaw)) {
@@ -97,11 +128,21 @@ function toProfileProgress(data: Record<string, unknown>): ProfileProgress {
     notes[Number(k)] = v;
   }
 
+  const completedGamesRaw = sanitizeVouchers(data.completedGames);
+  const completedGames: Record<number, string> = {};
+  for (const [k, v] of Object.entries(completedGamesRaw)) {
+    completedGames[Number(k)] = v;
+  }
+
+  const customGames = parseCustomGamesMap(customGamesRaw);
+
   return {
     openedDays,
     redeemedVouchers,
     reactions,
     notes,
+    completedGames,
+    customGames,
   };
 }
 
@@ -190,12 +231,23 @@ async function mutateProfileProgress(
     redeemedVouchers: Record<string, string>;
     reactions: Record<string, ReactionId>;
     notes: Record<string, string>;
+    completedGames: Record<string, string>;
+    customGames: Record<string, string>;
   }) => {
     openedDays: number[];
     redeemedVouchers: Record<string, string>;
     reactions: Record<string, ReactionId>;
     notes: Record<string, string>;
-    changedFields: Array<'openedDays' | 'redeemedVouchers' | 'reactions' | 'notes'>;
+    completedGames: Record<string, string>;
+    customGames: Record<string, string>;
+    changedFields: Array<
+      | 'openedDays'
+      | 'redeemedVouchers'
+      | 'reactions'
+      | 'notes'
+      | 'completedGames'
+      | 'customGames'
+    >;
   }
 ): Promise<void> {
   const safeCalendarId = sanitizeId(calendarId);
@@ -216,6 +268,8 @@ async function mutateProfileProgress(
         redeemedVouchers: sanitizeVouchers(existingData.redeemedVouchers),
         reactions: sanitizeReactions(existingData.reactions),
         notes: sanitizeNotes(existingData.notes),
+        completedGames: sanitizeVouchers(existingData.completedGames),
+        customGames: sanitizeCustomGamesRaw(existingData.customGames),
       };
 
       const nextState = mutator(currentState);
@@ -228,6 +282,8 @@ async function mutateProfileProgress(
           redeemedVouchers: sanitizeVouchers(nextState.redeemedVouchers),
           reactions: sanitizeReactions(nextState.reactions),
           notes: sanitizeNotes(nextState.notes),
+          completedGames: sanitizeVouchers(nextState.completedGames),
+          customGames: sanitizeCustomGamesRaw(nextState.customGames),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -248,6 +304,16 @@ async function mutateProfileProgress(
         }
         if (nextState.changedFields.includes('notes')) {
           updatePayload.notes = sanitizeNotes(nextState.notes);
+        }
+        if (nextState.changedFields.includes('completedGames')) {
+          updatePayload.completedGames = sanitizeVouchers(
+            nextState.completedGames
+          );
+        }
+        if (nextState.changedFields.includes('customGames')) {
+          updatePayload.customGames = sanitizeCustomGamesRaw(
+            nextState.customGames
+          );
         }
         tx.update(ref, updatePayload);
       }
@@ -334,16 +400,63 @@ export async function syncNote(
   });
 }
 
+export async function syncCompleteMiniGame(
+  calendarId: string,
+  profileId: string,
+  day: number,
+  isoTimestamp: string
+): Promise<void> {
+  if (!Number.isInteger(day) || day < 1 || day > 24) return;
+  await mutateProfileProgress(calendarId, profileId, (curr) => ({
+    ...curr,
+    completedGames: {
+      ...curr.completedGames,
+      [String(day)]: isoTimestamp.slice(0, 64),
+    },
+    changedFields: ['completedGames'],
+  }));
+}
+
+export async function syncSaveCustomGame(
+  calendarId: string,
+  profileId: string,
+  day: number,
+  miniGame: DayMiniGame | null
+): Promise<void> {
+  if (!Number.isInteger(day) || day < 1 || day > 24) return;
+  await mutateProfileProgress(calendarId, profileId, (curr) => {
+    const nextCustomGames = {...curr.customGames};
+    if (!miniGame) {
+      delete nextCustomGames[String(day)];
+    } else {
+      nextCustomGames[String(day)] = JSON.stringify(miniGame).slice(0, 6000);
+    }
+    return {
+      ...curr,
+      customGames: nextCustomGames,
+      changedFields: ['customGames'],
+    };
+  });
+}
+
 export async function syncResetProfile(
   calendarId: string,
   profileId: string
 ): Promise<void> {
-  await mutateProfileProgress(calendarId, profileId, () => ({
+  await mutateProfileProgress(calendarId, profileId, (curr) => ({
     openedDays: [],
     redeemedVouchers: {},
     reactions: {},
     notes: {},
-    changedFields: ['openedDays', 'redeemedVouchers', 'reactions', 'notes'],
+    completedGames: {},
+    customGames: curr.customGames,
+    changedFields: [
+      'openedDays',
+      'redeemedVouchers',
+      'reactions',
+      'notes',
+      'completedGames',
+    ],
   }));
 }
 

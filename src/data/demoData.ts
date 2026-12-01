@@ -10,7 +10,9 @@ function createDayRecord(
     if (found) {
       map[d] = {
         ...found,
-        hasContent: Boolean(found.imageUrl || found.text || found.voucherText),
+        hasContent: Boolean(
+          found.imageUrl || found.text || found.voucherText || found.miniGame
+        ),
       };
     } else {
       map[d] = {day: d, hasContent: false};
@@ -37,20 +39,43 @@ export function getDemoProfiles(): AdventProfile[] {
         {
           day: 2,
           text: "Petite devinette du matin : je tombe du ciel sans me faire mal, je suis blanche et silencieuse. Qui suis-je ? Regarde dans ta poche de manteau avant de partir !",
+          miniGame: {
+            type: 'riddle',
+            title: 'Énigme d’hiver',
+            riddleQuestion:
+              'Je tombe du ciel sans me faire mal, je suis toute blanche et je fonds au soleil. Qui suis-je ?',
+            riddleAnswer: 'NEIGE',
+            hint: 'On en fait des bonshommes en hiver.',
+          },
         },
         {
           day: 3,
           text: "Tu as déjà lu deux chapitres de ton roman d'hiver — ce soir, c'est lecture à la bougie sous le plaid écossais.",
+          miniGame: {
+            type: 'crossword',
+            title: 'Mots fléchés de Noël',
+            theme: 'noel',
+          },
         },
         {
           day: 4,
           voucherText:
             "Bon pour une soirée cinéma à la maison : c'est toi qui choisis le film, avec pop-corn au caramel beurre salé à volonté.",
+          miniGame: {
+            type: 'memory',
+            title: 'Memory de Noël',
+            theme: 'noel',
+          },
         },
         {
           day: 5,
           imageUrl: DEMO_IMAGES.lantern,
           text: "Si le brouillard s'installe ce soir, nous irons faire une petite promenade avec la lanterne au bout du chemin pour observer les premières étoiles.",
+          miniGame: {
+            type: 'sliding',
+            title: 'Puzzle photo de la lanterne',
+            gridSize: 3,
+          },
         },
         {
           day: 6,
@@ -158,11 +183,22 @@ export function getDemoProfiles(): AdventProfile[] {
         {
           day: 2,
           text: "Mission secrète du jour : retrouve les 3 pommes de pin dorées cachées dans l'entrée.",
+          miniGame: {
+            type: 'wordsearch',
+            title: 'Mots mêlés d’hiver',
+            theme: 'hiver',
+          },
         },
         {
           day: 3,
           voucherText:
             "Bon pour veiller une heure plus tard vendredi soir devant un documentaire ou un film d'aventure !",
+          miniGame: {
+            type: 'wordle',
+            title: 'Mot mystère du jour',
+            targetWord: 'LUTIN',
+            hint: 'Petit assistant malicieux du Père Noël.',
+          },
         },
         {
           day: 4,
@@ -171,7 +207,12 @@ export function getDemoProfiles(): AdventProfile[] {
         },
         {
           day: 5,
-          text: "Un jeu de cartes mystère t'attend dans le tiroir de la table basse.",
+          text: "Un défi logique t'attend aujourd'hui ! Sers-toi de ton sens de l'observation.",
+          miniGame: {
+            type: 'sudoku',
+            title: 'Sudoku de l’Avent',
+            difficulty: 'facile',
+          },
         },
         {
           day: 6,
@@ -278,6 +319,10 @@ export function getDemoProfiles(): AdventProfile[] {
         {
           day: 2,
           text: "Prenez dix minutes ce soir, téléphones posés, pour écouter votre album de jazz d'hiver préféré.",
+          miniGame: {
+            type: 'quiz',
+            title: 'Quiz de Noël en famille',
+          },
         },
         {
           day: 3,
@@ -287,6 +332,11 @@ export function getDemoProfiles(): AdventProfile[] {
         {
           day: 4,
           text: "Un sachet de thé noir aux épices de Noël et écorces d'orange attend dans le placard du haut.",
+          miniGame: {
+            type: 'crossword',
+            title: 'Mots fléchés Gourmands',
+            theme: 'gourmandise',
+          },
         },
         {
           day: 5,

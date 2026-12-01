@@ -50,6 +50,8 @@ service cloud.firestore {
           'redeemedVouchers',
           'reactions',
           'notes',
+          'completedGames',
+          'customGames',
           'createdAt',
           'updatedAt'
         ])
@@ -68,6 +70,8 @@ service cloud.firestore {
         && isValidDayMap(data.redeemedVouchers)
         && isValidDayMap(data.reactions)
         && isValidDayMap(data.notes)
+        && (!('completedGames' in data) || isValidDayMap(data.completedGames))
+        && (!('customGames' in data) || isValidDayMap(data.customGames))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -98,11 +102,15 @@ service cloud.firestore {
           || incoming().diff(existing()).affectedKeys().hasOnly(['redeemedVouchers', 'updatedAt'])
           || incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'updatedAt'])
           || incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['completedGames', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['customGames', 'updatedAt'])
           || incoming().diff(existing()).affectedKeys().hasOnly([
             'openedDays',
             'redeemedVouchers',
             'reactions',
             'notes',
+            'completedGames',
+            'customGames',
             'updatedAt'
           ])
         );

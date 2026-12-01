@@ -2,13 +2,13 @@
 
 ## 1. Data Invariants
 1. Every document in `/profile_progress/{progressId}` MUST have a valid `{progressId}` matching `^[a-zA-Z0-9_\-]+$` (max 128 chars) and strictly equal to `calendarId + '__' + profileId`.
-2. Every document MUST contain exactly the required keys (`calendarId`, `profileId`, `openedDays`, `redeemedVouchers`, `reactions`, `notes`, `createdAt`, `updatedAt`) with no shadow/ghost fields.
+2. Every document MUST contain the required keys (`calendarId`, `profileId`, `openedDays`, `redeemedVouchers`, `reactions`, `notes`, `createdAt`, `updatedAt`) and may optionally contain `completedGames`, with no shadow/ghost fields.
 3. `calendarId` and `profileId` are immutable after creation.
 4. `createdAt` MUST equal `request.time` on creation and remain immutable on update; `updatedAt` MUST equal `request.time` on both creation and update.
 5. `openedDays` is strictly bounded to `<= 24` items, and when non-empty its first element must be an `int` between `1` and `24`.
-6. `redeemedVouchers`, `reactions`, and `notes` are maps strictly bounded to `<= 24` keys each, and only allowed keys `'1'..'24'` may appear.
-7. List queries MUST evaluate `resource.data.calendarId` against valid ID constraints, and all unknown paths (`/{document=**}`) are denied by default.
-8. Direct deletion of progress documents is denied; resets update the existing validated fields (`openedDays`, `redeemedVouchers`, `reactions`, `notes`, `updatedAt`) while preserving immutable fields.
+6. `redeemedVouchers`, `reactions`, `notes`, and `completedGames` are maps strictly bounded to `<= 24` keys each, and only allowed keys `'1'..'24'` may appear.
+7. List queries are disallowed (`allow list` absent); all reads use direct composite document IDs (`calendarId__profileId`), and all unknown paths (`/{document=**}`) are denied by default.
+8. Direct deletion of progress documents is denied; resets update the existing validated fields (`openedDays`, `redeemedVouchers`, `reactions`, `notes`, `completedGames`, `updatedAt`) while preserving immutable fields.
 
 ## 2. Adversarial "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
 1. **Oversized Document ID**: Writing to `/profile_progress/${'a'.repeat(300)}` -> rejected by `isValidId(progressId)`.

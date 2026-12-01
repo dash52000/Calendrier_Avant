@@ -22,17 +22,20 @@ import {
 import {
   refreshProfilesProgressFromServer,
   subscribeProfilesProgress,
+  syncCompleteMiniGame,
   syncNote,
   syncOpenDay,
   syncReaction,
   syncRedeemVoucher,
   syncResetCalendar,
   syncResetProfile,
+  syncSaveCustomGame,
 } from './services/progressSyncService';
 import {
   AdventProfile,
   AppSettings,
   DataSourceMode,
+  DayMiniGame,
   ProfileProgress,
   ReactionId,
 } from './types/advent';
@@ -413,6 +416,30 @@ export default function App() {
     void syncRedeemVoucher(activeCalendarId, activeProfile.id, day, redeemedAt);
   };
 
+  const handleCompleteMiniGame = (day: number) => {
+    if (!activeProfile) return;
+    triggerFestiveConfetti(day);
+    playVoucherValidated(settings.soundEnabled);
+    const completedAt = new Date().toISOString();
+    setProgressMap((prev) => {
+      const current = prev[activeProfile.id] ?? {
+        openedDays: [],
+        redeemedVouchers: {},
+      };
+      return {
+        ...prev,
+        [activeProfile.id]: {
+          ...current,
+          completedGames: {
+            ...(current.completedGames ?? {}),
+            [day]: completedAt,
+          },
+        },
+      };
+    });
+    void syncCompleteMiniGame(activeCalendarId, activeProfile.id, day, completedAt);
+  };
+
   const handleSelectReaction = (day: number, reaction: ReactionId | null) => {
     if (!activeProfile) return;
     triggerHaptic('light');
@@ -539,10 +566,61 @@ export default function App() {
     );
   };
 
-  const currentSurprise =
-    activeProfile && selectedDay !== null
-      ? activeProfile.days[selectedDay] ?? {day: selectedDay, hasContent: false}
-      : null;
+  const handleSaveGameToSite = async (
+    profileId: string,
+    day: number,
+    miniGame: DayMiniGame | null
+  ) => {
+    setProgressMap((prev) => {
+      const current = prev[profileId] ?? {
+        openedDays: [],
+        redeemedVouchers: {},
+      };
+      const nextCustomGames = {...(current.customGames ?? {})};
+      if (!miniGame) {
+        delete nextCustomGames[day];
+      } else {
+        nextCustomGames[day] = miniGame;
+      }
+      return {
+        ...prev,
+        [profileId]: {
+          ...current,
+          customGames: nextCustomGames,
+        },
+      };
+    });
+    await syncSaveCustomGame(activeCalendarId, profileId, day, miniGame);
+  };
+
+  const handleRefreshDriveProfile = async (profileId: string) => {
+    if (sourceMode !== 'drive' || !effectiveApiKey) return;
+    const target = profiles.find((p) => p.id === profileId);
+    if (!target) return;
+    try {
+      const hydrated = await fetchDriveProfileContents(effectiveApiKey, target);
+      setProfiles((prev) =>
+        prev.map((p) => (p.id === hydrated.id ? hydrated : p))
+      );
+    } catch {
+      // ignore individual refresh error
+    }
+  };
+
+  const currentSurprise = useMemo(() => {
+    if (!activeProfile || selectedDay === null) return null;
+    const base = activeProfile.days[selectedDay] ?? {
+      day: selectedDay,
+      hasContent: false,
+    };
+    const siteGame = activeProgress.customGames?.[selectedDay];
+    if (!siteGame) return base;
+    return {
+      ...base,
+      miniGame: siteGame,
+      hasContent: true,
+    };
+  }, [activeProfile, selectedDay, activeProgress.customGames]);
 
   const showTreeView = Boolean(activeProfile && !viewingHome);
 
@@ -709,11 +787,18 @@ export default function App() {
 
       <SurpriseModal
         isOpen={selectedDay !== null && Boolean(activeProfile)}
+        calendarId={activeCalendarId}
+        profileId={activeProfile?.id ?? ''}
         profileName={activeProfile?.name ?? ''}
         surprise={currentSurprise}
         redeemedAt={
           selectedDay !== null
             ? activeProgress.redeemedVouchers[selectedDay]
+            : undefined
+        }
+        gameCompletedAt={
+          selectedDay !== null
+            ? activeProgress.completedGames?.[selectedDay]
             : undefined
         }
         reaction={
@@ -722,6 +807,7 @@ export default function App() {
         note={selectedDay !== null ? activeProgress.notes?.[selectedDay] : undefined}
         onClose={() => setSelectedDay(null)}
         onRedeemVoucher={handleRedeemVoucher}
+        onCompleteGame={handleCompleteMiniGame}
         onSelectReaction={handleSelectReaction}
         onSaveNote={handleSaveNote}
       />
@@ -730,6 +816,7 @@ export default function App() {
         isOpen={settingsOpen}
         settings={settings}
         profiles={profiles}
+        progressMap={progressMap}
         sourceMode={sourceMode}
         onClose={() => setSettingsOpen(false)}
         onUnlockSession={() =>
@@ -740,6 +827,8 @@ export default function App() {
         }
         onConnectDrive={handleConnectDrive}
         onUseDemo={handleUseDemo}
+        onSaveGameToSite={handleSaveGameToSite}
+        onRefreshDriveProfile={handleRefreshDriveProfile}
         onResetProfileProgress={handleResetProfileProgress}
         onResetProgress={handleResetProgress}
       />

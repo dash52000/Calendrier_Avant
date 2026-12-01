@@ -13,17 +13,29 @@ import {
 import {AnimatePresence, motion} from 'motion/react';
 import React, {useEffect, useState} from 'react';
 import {DaySurprise, ReactionId} from '../types/advent';
+import {CrosswordGame} from './CrosswordGame';
 import {HeicAwareImage} from './HeicAwareImage';
+import {MemoryGame} from './MemoryGame';
+import {QuizGame} from './QuizGame';
+import {RiddleGame} from './RiddleGame';
+import {SlidingPuzzleGame} from './SlidingPuzzleGame';
+import {SudokuGame} from './SudokuGame';
+import {WordSearchGame} from './WordSearchGame';
+import {WordleGame} from './WordleGame';
 
 interface SurpriseModalProps {
   isOpen: boolean;
+  calendarId: string;
+  profileId: string;
   profileName: string;
   surprise: DaySurprise | null;
   redeemedAt?: string;
+  gameCompletedAt?: string;
   reaction?: ReactionId;
   note?: string;
   onClose: () => void;
   onRedeemVoucher: (day: number) => void;
+  onCompleteGame: (day: number) => void;
   onSelectReaction: (day: number, reaction: ReactionId | null) => void;
   onSaveNote: (day: number, note: string) => void;
 }
@@ -41,13 +53,17 @@ const REACTION_OPTIONS: Array<{
 
 export const SurpriseModal: React.FC<SurpriseModalProps> = ({
   isOpen,
+  calendarId,
+  profileId,
   profileName,
   surprise,
   redeemedAt,
+  gameCompletedAt,
   reaction,
   note,
   onClose,
   onRedeemVoucher,
+  onCompleteGame,
   onSelectReaction,
   onSaveNote,
 }) => {
@@ -203,6 +219,104 @@ export const SurpriseModal: React.FC<SurpriseModalProps> = ({
                   « {surprise.text} »
                 </p>
               </div>
+            )}
+
+            {/* Mini-jeu du jour (8 types disponibles) */}
+            {surprise.miniGame?.type === 'sudoku' && (
+              <SudokuGame
+                seedKey={`${calendarId}:${profileId}:${surprise.day}`}
+                storageKey={`avent_sudoku_v1_${calendarId}_${profileId}_${surprise.day}`}
+                title={surprise.miniGame.title}
+                difficulty={surprise.miniGame.difficulty}
+                customSudokuString={surprise.miniGame.customSudokuString}
+                completedAt={gameCompletedAt}
+                onComplete={() => onCompleteGame(surprise.day)}
+              />
+            )}
+
+            {surprise.miniGame?.type === 'crossword' && (
+              <CrosswordGame
+                seedKey={`${calendarId}:${profileId}:${surprise.day}`}
+                storageKey={`avent_crossword_v1_${calendarId}_${profileId}_${surprise.day}`}
+                title={surprise.miniGame.title}
+                theme={surprise.miniGame.theme}
+                customEntries={surprise.miniGame.customEntries}
+                completedAt={gameCompletedAt}
+                onComplete={() => onCompleteGame(surprise.day)}
+              />
+            )}
+
+            {surprise.miniGame?.type === 'memory' && (
+              <MemoryGame
+                seedKey={`${calendarId}:${profileId}:${surprise.day}`}
+                storageKey={`avent_memory_v1_${calendarId}_${profileId}_${surprise.day}`}
+                title={surprise.miniGame.title}
+                theme={surprise.miniGame.theme}
+                memoryItems={surprise.miniGame.memoryItems}
+                completedAt={gameCompletedAt}
+                onComplete={() => onCompleteGame(surprise.day)}
+              />
+            )}
+
+            {surprise.miniGame?.type === 'wordsearch' && (
+              <WordSearchGame
+                seedKey={`${calendarId}:${profileId}:${surprise.day}`}
+                storageKey={`avent_wordsearch_v1_${calendarId}_${profileId}_${surprise.day}`}
+                title={surprise.miniGame.title}
+                theme={surprise.miniGame.theme}
+                words={surprise.miniGame.words}
+                completedAt={gameCompletedAt}
+                onComplete={() => onCompleteGame(surprise.day)}
+              />
+            )}
+
+            {surprise.miniGame?.type === 'wordle' && (
+              <WordleGame
+                seedKey={`${calendarId}:${profileId}:${surprise.day}`}
+                storageKey={`avent_wordle_v1_${calendarId}_${profileId}_${surprise.day}`}
+                title={surprise.miniGame.title}
+                targetWord={surprise.miniGame.targetWord}
+                hint={surprise.miniGame.hint}
+                completedAt={gameCompletedAt}
+                onComplete={() => onCompleteGame(surprise.day)}
+              />
+            )}
+
+            {surprise.miniGame?.type === 'quiz' && (
+              <QuizGame
+                seedKey={`${calendarId}:${profileId}:${surprise.day}`}
+                storageKey={`avent_quiz_v1_${calendarId}_${profileId}_${surprise.day}`}
+                title={surprise.miniGame.title}
+                quizQuestions={surprise.miniGame.quizQuestions}
+                completedAt={gameCompletedAt}
+                onComplete={() => onCompleteGame(surprise.day)}
+              />
+            )}
+
+            {surprise.miniGame?.type === 'sliding' && (
+              <SlidingPuzzleGame
+                seedKey={`${calendarId}:${profileId}:${surprise.day}`}
+                storageKey={`avent_sliding_v1_${calendarId}_${profileId}_${surprise.day}`}
+                title={surprise.miniGame.title}
+                gridSize={surprise.miniGame.gridSize}
+                imageUrl={surprise.imageUrl}
+                imageIsHeic={surprise.imageIsHeic}
+                completedAt={gameCompletedAt}
+                onComplete={() => onCompleteGame(surprise.day)}
+              />
+            )}
+
+            {surprise.miniGame?.type === 'riddle' && (
+              <RiddleGame
+                seedKey={`${calendarId}:${profileId}:${surprise.day}`}
+                storageKey={`avent_riddle_v1_${calendarId}_${profileId}_${surprise.day}`}
+                title={surprise.miniGame.title}
+                riddleQuestion={surprise.miniGame.riddleQuestion}
+                riddleAnswer={surprise.miniGame.riddleAnswer}
+                hint={surprise.miniGame.hint}
+                completedAt={gameCompletedAt}
+                onComplete={() => onCompleteGame(surprise.day)}
+              />
             )}
 
             {/* Bon cadeau / Ticket privilège (_bon.txt) */}
