@@ -14,7 +14,7 @@ function buildDriveMediaUrl(fileId: string, apiKey: string): string {
 }
 
 async function fetchDriveJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
+  const response = await fetch(url, {cache: 'no-store'});
   if (!response.ok) {
     let reason = `HTTP ${response.status}`;
     try {
@@ -399,7 +399,7 @@ export async function fetchDriveProfileContents(
     if (ext === 'txt') {
       const mediaUrl = buildDriveMediaUrl(file.id, apiKey);
       textFetchTasks.push(
-        fetch(mediaUrl)
+        fetch(mediaUrl, {cache: 'no-store'})
           .then(async (res) => {
             if (!res.ok) return;
             const content = (await res.text()).trim();
