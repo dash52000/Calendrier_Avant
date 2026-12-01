@@ -1,0 +1,462 @@
+import confetti from 'canvas-confetti';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {AdventTreeStage} from './components/AdventTreeStage';
+import {OfflineIndicator} from './components/OfflineIndicator';
+import {ProfileSelector} from './components/ProfileSelector';
+import {SettingsModal} from './components/SettingsModal';
+import {SurpriseModal} from './components/SurpriseModal';
+import {TopBar} from './components/TopBar';
+import {
+  GOOGLE_API_KEY,
+  isDriveConfigured,
+  ROOT_FOLDER_ID,
+  STORAGE_KEYS,
+} from './config/adventConfig';
+import {getDemoProfiles} from './data/demoData';
+import {
+  fetchDriveProfileContents,
+  fetchDriveProfiles,
+} from './services/driveService';
+import {
+  AdventProfile,
+  AppSettings,
+  DataSourceMode,
+  ProfileProgress,
+} from './types/advent';
+import {
+  playFestiveChime,
+  playLockedFrostTap,
+  playVoucherValidated,
+  startFireplaceCrackle,
+  stopFireplaceCrackle,
+} from './utils/audio';
+import {
+  formatLockedMessage,
+  getDayState,
+  getEffectiveDecemberDay,
+} from './utils/dateLogic';
+
+const DEFAULT_SETTINGS: AppSettings = {
+  activeProfileId: null,
+  soundEnabled: true,
+  previewUnlocked: false,
+  simulatedDay: null,
+  customApiKey: GOOGLE_API_KEY,
+  customRootFolderId: ROOT_FOLDER_ID,
+};
+
+function loadInitialSettings(): AppSettings {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.SETTINGS);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      customApiKey: parsed.customApiKey ?? GOOGLE_API_KEY,
+      customRootFolderId: parsed.customRootFolderId ?? ROOT_FOLDER_ID,
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+function loadInitialProgress(): Record<string, ProfileProgress> {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.PROGRESS);
+    if (!raw) return {};
+    return JSON.parse(raw) as Record<string, ProfileProgress>;
+  } catch {
+    return {};
+  }
+}
+
+export default function App() {
+  const [settings, setSettings] = useState<AppSettings>(loadInitialSettings);
+  const [progressMap, setProgressMap] =
+    useState<Record<string, ProfileProgress>>(loadInitialProgress);
+
+  const [profiles, setProfiles] = useState<AdventProfile[]>([]);
+  const [sourceMode, setSourceMode] = useState<DataSourceMode>('demo');
+  const [loadingProfiles, setLoadingProfiles] = useState<boolean>(true);
+  const [loadingProfileContent, setLoadingProfileContent] = useState<boolean>(false);
+  const [driveError, setDriveError] = useState<string | null>(null);
+  const [viewingHome, setViewingHome] = useState<boolean>(
+    () => !loadInitialSettings().activeProfileId
+  );
+
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [shakingDay, setShakingDay] = useState<number | null>(null);
+  const [lockedNotice, setLockedNotice] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+
+  const shakeTimerRef = useRef<number | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+
+  // Persistance settings
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    } catch {
+      // ignore storage quota issues
+    }
+  }, [settings]);
+
+  // Persistance progression
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEYS.PROGRESS,
+        JSON.stringify(progressMap)
+      );
+    } catch {
+      // ignore storage quota issues
+    }
+  }, [progressMap]);
+
+  const effectiveApiKey = settings.customApiKey || GOOGLE_API_KEY;
+  const effectiveFolderId = settings.customRootFolderId || ROOT_FOLDER_ID;
+
+  const loadProfiles = useCallback(
+    async (apiKey: string, folderId: string) => {
+      setDriveError(null);
+      if (isDriveConfigured(apiKey, folderId)) {
+        setLoadingProfiles(true);
+        try {
+          const driveProfiles = await fetchDriveProfiles(apiKey, folderId);
+          setProfiles(driveProfiles);
+          setSourceMode('drive');
+        } catch (err) {
+          const message =
+            err instanceof Error
+              ? err.message
+              : 'Erreur de connexion à Google Drive';
+          setDriveError(message);
+          setProfiles(getDemoProfiles());
+          setSourceMode('demo');
+        } finally {
+          setLoadingProfiles(false);
+        }
+      } else {
+        setProfiles(getDemoProfiles());
+        setSourceMode('demo');
+        setLoadingProfiles(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    void loadProfiles(effectiveApiKey, effectiveFolderId);
+  }, [effectiveApiKey, effectiveFolderId, loadProfiles]);
+
+  const activeProfile = useMemo(
+    () => profiles.find((p) => p.id === settings.activeProfileId) ?? null,
+    [profiles, settings.activeProfileId]
+  );
+
+  // Charge automatiquement les fichiers d'un profil Drive dès qu'il devient actif
+  useEffect(() => {
+    if (
+      !activeProfile ||
+      activeProfile.loaded ||
+      sourceMode !== 'drive' ||
+      viewingHome
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingProfileContent(true);
+
+    fetchDriveProfileContents(effectiveApiKey, activeProfile)
+      .then((hydrated) => {
+        if (cancelled) return;
+        setProfiles((prev) =>
+          prev.map((p) => (p.id === hydrated.id ? hydrated : p))
+        );
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setDriveError(
+          err instanceof Error
+            ? err.message
+            : 'Erreur lors de la lecture du dossier du profil'
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingProfileContent(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeProfile, sourceMode, viewingHome, effectiveApiKey]);
+
+  const effectiveDecemberDay = getEffectiveDecemberDay(
+    settings.previewUnlocked,
+    settings.simulatedDay
+  );
+
+  const activeProgress: ProfileProgress = useMemo(() => {
+    if (!activeProfile) return {openedDays: [], redeemedVouchers: {}};
+    return (
+      progressMap[activeProfile.id] ?? {openedDays: [], redeemedVouchers: {}}
+    );
+  }, [activeProfile, progressMap]);
+
+  const handleSelectProfile = (profileId: string) => {
+    setSettings((prev) => ({...prev, activeProfileId: profileId}));
+    setViewingHome(false);
+    setSelectedDay(null);
+    setLockedNotice(null);
+  };
+
+  const handleChangeProfile = () => {
+    setViewingHome(true);
+    setSelectedDay(null);
+    setLockedNotice(null);
+  };
+
+  const handleToggleSound = () => {
+    setSettings((prev) => ({...prev, soundEnabled: !prev.soundEnabled}));
+  };
+
+  const triggerFestiveConfetti = () => {
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    if (prefersReducedMotion) return;
+
+    void confetti({
+      particleCount: 75,
+      spread: 68,
+      origin: {y: 0.62},
+      colors: ['#E5A95C', '#F6D28B', '#D97736', '#BAE6FD', '#2E664E'],
+      disableForReducedMotion: true,
+    });
+  };
+
+  const handleOrnamentClick = (day: number) => {
+    if (!activeProfile) return;
+    const state = getDayState(
+      day,
+      effectiveDecemberDay,
+      activeProgress.openedDays
+    );
+
+    if (state === 'locked') {
+      playLockedFrostTap(settings.soundEnabled);
+      setShakingDay(day);
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = window.setTimeout(() => setShakingDay(null), 460);
+
+      const message = formatLockedMessage(
+        day,
+        settings.previewUnlocked,
+        settings.simulatedDay
+      );
+      setLockedNotice(message);
+      if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = window.setTimeout(
+        () => setLockedNotice(null),
+        3600
+      );
+      return;
+    }
+
+    if (state === 'available') {
+      setProgressMap((prev) => {
+        const current = prev[activeProfile.id] ?? {
+          openedDays: [],
+          redeemedVouchers: {},
+        };
+        if (current.openedDays.includes(day)) return prev;
+        return {
+          ...prev,
+          [activeProfile.id]: {
+            ...current,
+            openedDays: [...current.openedDays, day],
+          },
+        };
+      });
+      triggerFestiveConfetti();
+      playFestiveChime(settings.soundEnabled);
+    }
+
+    setSelectedDay(day);
+  };
+
+  const handleRedeemVoucher = (day: number) => {
+    if (!activeProfile) return;
+    playVoucherValidated(settings.soundEnabled);
+    setProgressMap((prev) => {
+      const current = prev[activeProfile.id] ?? {
+        openedDays: [],
+        redeemedVouchers: {},
+      };
+      return {
+        ...prev,
+        [activeProfile.id]: {
+          ...current,
+          redeemedVouchers: {
+            ...current.redeemedVouchers,
+            [day]: new Date().toISOString(),
+          },
+        },
+      };
+    });
+  };
+
+  const handleConnectDrive = async (
+    apiKey: string,
+    folderId: string
+  ): Promise<{ok: boolean; message: string}> => {
+    if (!isDriveConfigured(apiKey, folderId)) {
+      return {
+        ok: false,
+        message: 'Veuillez renseigner une clé API et un identifiant de dossier valides.',
+      };
+    }
+
+    try {
+      const driveProfiles = await fetchDriveProfiles(apiKey, folderId);
+      setSettings((prev) => ({
+        ...prev,
+        customApiKey: apiKey,
+        customRootFolderId: folderId,
+        activeProfileId: driveProfiles[0]?.id ?? null,
+      }));
+      setProfiles(driveProfiles);
+      setSourceMode('drive');
+      setDriveError(null);
+      setViewingHome(true);
+      return {
+        ok: true,
+        message: `Connexion réussie : ${driveProfiles.length} ${
+          driveProfiles.length > 1 ? 'profils détectés' : 'profil détecté'
+        }.`,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Impossible de se connecter à Google Drive.',
+      };
+    }
+  };
+
+  const handleUseDemo = () => {
+    setSettings((prev) => ({
+      ...prev,
+      customApiKey: '',
+      customRootFolderId: '',
+      activeProfileId: null,
+    }));
+    setProfiles(getDemoProfiles());
+    setSourceMode('demo');
+    setDriveError(null);
+    setViewingHome(true);
+  };
+
+  const handleResetProgress = () => {
+    setProgressMap({});
+    setSelectedDay(null);
+  };
+
+  const currentSurprise =
+    activeProfile && selectedDay !== null
+      ? activeProfile.days[selectedDay] ?? {day: selectedDay, hasContent: false}
+      : null;
+
+  const showTreeView = Boolean(activeProfile && !viewingHome);
+
+  useEffect(() => {
+    if (showTreeView && settings.soundEnabled) {
+      startFireplaceCrackle();
+    } else {
+      stopFireplaceCrackle();
+    }
+    return () => {
+      stopFireplaceCrackle();
+    };
+  }, [showTreeView, settings.soundEnabled]);
+
+  return (
+    <div className="min-h-dvh text-[#F2F6F4]">
+      <TopBar
+        hasActiveProfile={showTreeView}
+        onChangeProfile={handleChangeProfile}
+        soundEnabled={settings.soundEnabled}
+        onToggleSound={handleToggleSound}
+        onOpenSettings={() => setSettingsOpen(true)}
+        previewUnlocked={settings.previewUnlocked}
+      />
+
+      <main>
+        {showTreeView && activeProfile ? (
+          <AdventTreeStage
+            key={activeProfile.id}
+            profile={activeProfile}
+            progress={activeProgress}
+            effectiveDecemberDay={effectiveDecemberDay}
+            previewUnlocked={settings.previewUnlocked}
+            simulatedDay={settings.simulatedDay}
+            shakingDay={shakingDay}
+            lockedNotice={lockedNotice}
+            loadingContent={loadingProfileContent}
+            onOrnamentClick={handleOrnamentClick}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        ) : (
+          <ProfileSelector
+            profiles={profiles}
+            progressMap={progressMap}
+            lastProfileId={settings.activeProfileId}
+            sourceMode={sourceMode}
+            previewUnlocked={settings.previewUnlocked}
+            effectiveDecemberDay={effectiveDecemberDay}
+            loading={loadingProfiles}
+            error={driveError}
+            onSelectProfile={handleSelectProfile}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onRetryDrive={() => void loadProfiles(effectiveApiKey, effectiveFolderId)}
+          />
+        )}
+      </main>
+
+      <SurpriseModal
+        isOpen={selectedDay !== null && Boolean(activeProfile)}
+        profileName={activeProfile?.name ?? ''}
+        surprise={currentSurprise}
+        redeemedAt={
+          selectedDay !== null
+            ? activeProgress.redeemedVouchers[selectedDay]
+            : undefined
+        }
+        onClose={() => setSelectedDay(null)}
+        onRedeemVoucher={handleRedeemVoucher}
+      />
+
+      <SettingsModal
+        isOpen={settingsOpen}
+        settings={settings}
+        sourceMode={sourceMode}
+        onClose={() => setSettingsOpen(false)}
+        onUnlockSession={() =>
+          setSettings((prev) => ({...prev, previewUnlocked: true}))
+        }
+        onUpdateSettings={(partial) =>
+          setSettings((prev) => ({...prev, ...partial}))
+        }
+        onConnectDrive={handleConnectDrive}
+        onUseDemo={handleUseDemo}
+        onResetProgress={handleResetProgress}
+      />
+
+      <OfflineIndicator />
+    </div>
+  );
+}

@@ -1,0 +1,221 @@
+import {CheckCircle2, Film, ImageOff, Sparkles, Ticket, X} from 'lucide-react';
+import {AnimatePresence, motion} from 'motion/react';
+import React, {useEffect, useState} from 'react';
+import {DaySurprise} from '../types/advent';
+
+interface SurpriseModalProps {
+  isOpen: boolean;
+  profileName: string;
+  surprise: DaySurprise | null;
+  redeemedAt?: string;
+  onClose: () => void;
+  onRedeemVoucher: (day: number) => void;
+}
+
+export const SurpriseModal: React.FC<SurpriseModalProps> = ({
+  isOpen,
+  profileName,
+  surprise,
+  redeemedAt,
+  onClose,
+  onRedeemVoucher,
+}) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+    setVideoFailed(false);
+  }, [surprise?.day, surprise?.imageUrl, surprise?.videoUrl]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  const formattedRedeemedDate = redeemedAt
+    ? new Date(redeemedAt).toLocaleDateString('fr-FR', {
+        day: 'numeric',
+        month: 'long',
+      })
+    : null;
+
+  return (
+    <AnimatePresence>
+      {isOpen && surprise && (
+        <motion.div
+          initial={{opacity: 0}}
+          animate={{opacity: 1}}
+          exit={{opacity: 0}}
+          transition={{duration: 0.2}}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={onClose}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="surprise-modal-title"
+        >
+          <motion.article
+            initial={{opacity: 0, scale: 0.94, y: 12}}
+            animate={{opacity: 1, scale: 1, y: 0}}
+            exit={{opacity: 0, scale: 0.96, y: 8}}
+            transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
+            onClick={(e) => e.stopPropagation()}
+            className="card-grain relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[#E5A95C]/30 bg-[#0E2019] p-6 text-[#F2F6F4] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.9)] sm:p-8"
+          >
+            {/* En-tête de la carte de vœux */}
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-medium text-[#E5A95C]">
+                  <span>Calendrier de {profileName}</span>
+                  <span aria-hidden="true" className="mx-2 text-[#5E786D]">
+                    ·
+                  </span>
+                  <span className="tabular-nums">Case {surprise.day} / 24</span>
+                </p>
+                <h2
+                  id="surprise-modal-title"
+                  className="mt-1 font-display text-3xl font-semibold text-white sm:text-4xl"
+                >
+                  {surprise.day} Décembre
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/10 bg-[#142B22] text-[#CBDAD3] transition-colors hover:bg-[#1A372C] hover:text-white"
+                aria-label="Fermer la carte surprise"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="my-5 h-px w-full bg-gradient-to-r from-[#E5A95C]/40 via-white/10 to-transparent" />
+
+            {/* Vidéo surprise si présente (01.mp4 / 01.webm / 01.mov) */}
+            {surprise.videoUrl && (
+              <div className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-[#081510]">
+                {!videoFailed ? (
+                  <video
+                    src={surprise.videoUrl}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    onError={() => setVideoFailed(true)}
+                    className="max-h-[55dvh] w-full object-contain bg-black"
+                  />
+                ) : (
+                  <div className="flex h-44 flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#10241C] to-[#081510] p-4 text-center text-xs text-[#9CB3A8]">
+                    <Film className="h-6 w-6 text-[#E5A95C]/70" aria-hidden="true" />
+                    <span>Vidéo indisponible hors ligne ou format non supporté.</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Photo surprise affichée en entier sans rognage */}
+            {surprise.imageUrl && (
+              <div className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-[#081510]">
+                {!imgFailed ? (
+                  <img
+                    src={surprise.imageUrl}
+                    alt={`Surprise photo du ${surprise.day} décembre`}
+                    referrerPolicy="no-referrer"
+                    onError={() => setImgFailed(true)}
+                    className="max-h-[55dvh] w-full object-contain"
+                  />
+                ) : (
+                  <div className="flex h-48 flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#10241C] to-[#081510] p-4 text-center text-xs text-[#9CB3A8]">
+                    <ImageOff className="h-6 w-6 text-[#E5A95C]/70" aria-hidden="true" />
+                    <span>Image indisponible hors ligne ou accès restreint.</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Mot doux / texte si présent */}
+            {surprise.text && (
+              <div className="mb-6 rounded-2xl border border-white/8 bg-[#12271F]/80 p-5">
+                <p className="font-display text-lg italic leading-relaxed text-[#F2F6F4] sm:text-xl">
+                  « {surprise.text} »
+                </p>
+              </div>
+            )}
+
+            {/* Bon cadeau / Ticket privilège (_bon.txt) */}
+            {surprise.voucherText && (
+              <div className="voucher-perforated relative mb-6 rounded-2xl border border-[#E5A95C]/45 bg-gradient-to-br from-[#193328] via-[#132920] to-[#0D1E17] px-7 py-6 shadow-inner">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#E5A95C]">
+                      <Ticket className="h-4 w-4" aria-hidden="true" />
+                      <span>Bon Privilège</span>
+                    </p>
+                    <p className="mt-2.5 text-sm leading-relaxed text-[#F2F6F4] sm:text-base">
+                      {surprise.voucherText}
+                    </p>
+                  </div>
+
+                  {/* Sceau doré en relief */}
+                  <div
+                    aria-hidden="true"
+                    className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-full border-2 border-[#F6D28B]/70 bg-gradient-to-br from-[#F6D28B] via-[#D97736] to-[#9A4A1A] text-center text-[#1B0F04] shadow-lg"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    <span className="mt-0.5 text-[9px] font-bold leading-none">
+                      NOËL
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-5 border-t border-dashed border-[#E5A95C]/30 pt-4">
+                  {redeemedAt ? (
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[#6EE7B7]">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        Bon validé et utilisé le {formattedRedeemedDate}
+                      </span>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onRedeemVoucher(surprise.day)}
+                      className="w-full min-h-[44px] rounded-xl bg-gradient-to-r from-[#D97736] to-[#E5A95C] px-4 py-2.5 text-sm font-semibold text-[#170C03] shadow-md transition-transform active:scale-[0.98] hover:brightness-105"
+                    >
+                      Valider / Utiliser ce bon
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Cas d'un jour sans fichier dans le dossier Drive */}
+            {!surprise.hasContent && (
+              <div className="mb-6 rounded-2xl border border-white/10 bg-[#12271F] p-5 text-center">
+                <Sparkles className="mx-auto h-6 w-6 text-[#E5A95C]" aria-hidden="true" />
+                <p className="mt-2 font-display text-lg text-[#F2F6F4]">
+                  Une douce pensée hivernale
+                </p>
+                <p className="mt-1 text-xs text-[#9CB3A8]">
+                  Aucun fichier n'a été déposé pour le {surprise.day} décembre dans ce dossier.
+                </p>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full min-h-[44px] rounded-xl border border-white/12 bg-[#142B22] px-4 py-2.5 text-sm font-medium text-[#E2ECE7] transition-colors hover:bg-[#1B382D] hover:text-white"
+            >
+              Retourner au sapin
+            </button>
+          </motion.article>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};

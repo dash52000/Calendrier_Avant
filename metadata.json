@@ -1,0 +1,6 @@
+{
+  "name": "L'Avent en Famille",
+  "description": "Calendrier de l'Avent multi-profils connecté à Google Drive, avec sapin interactif, surprises quotidiennes et bons privilèges.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
