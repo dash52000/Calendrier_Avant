@@ -151,7 +151,7 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
                         onError={() =>
                           setFailedImages((prev) => ({...prev, [profile.id]: true}))
                         }
-                        className="absolute inset-0 h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
+                        className="absolute inset-0 h-full w-full object-contain object-center transition-transform duration-500 group-hover:scale-[1.02]"
                       />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-[#07120E] via-[#07120E]/20 to-transparent" />

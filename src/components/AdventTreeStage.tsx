@@ -52,14 +52,14 @@ interface AdventTreeStageProps {
 }
 
 const FINALE_STARS = [
-  {x: '55%', y: '10%', delay: '0s'},
-  {x: '38%', y: '24%', delay: '0.5s'},
-  {x: '72%', y: '28%', delay: '1.1s'},
+  {x: '50%', y: '14%', delay: '0s'},
+  {x: '36%', y: '28%', delay: '0.5s'},
+  {x: '64%', y: '29%', delay: '1.1s'},
   {x: '28%', y: '44%', delay: '0.3s'},
-  {x: '79%', y: '46%', delay: '1.4s'},
+  {x: '72%', y: '46%', delay: '1.4s'},
   {x: '46%', y: '56%', delay: '0.8s'},
-  {x: '22%', y: '67%', delay: '1.7s'},
-  {x: '76%', y: '69%', delay: '0.2s'},
+  {x: '24%', y: '67%', delay: '1.7s'},
+  {x: '74%', y: '68%', delay: '0.2s'},
 ];
 
 const REACTION_LABELS: Record<string, string> = {
@@ -112,20 +112,20 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
   const sortedOpened = [...progress.openedDays].sort((a, b) => a - b);
 
   const hearthPositions = [
-    {left: '0%', top: '50%', emberX: '6%', emberY: '60%'},
-    {left: '0%', top: '44%', emberX: '7%', emberY: '56%'},
-    {left: '0%', top: '65%', emberX: '7%', emberY: '75%'},
+    {left: '0%', top: '42%', emberX: '6%', emberY: '56%'},
+    {left: '0%', top: '45%', emberX: '5%', emberY: '58%'},
+    {left: '0%', top: '42%', emberX: '6%', emberY: '55%'},
   ];
   const hearth =
     hearthPositions[profile.treeFallbackIndex % hearthPositions.length];
 
   const windowZones = [
-    // Variant 0 : légère brume givrée dans le coin haut gauche
-    {left: '0%', top: '0%', width: '32%', height: '32%', density: 18},
+    // Variant 0 : fenêtre enneigée à droite
+    {left: '80%', top: '26%', width: '20%', height: '28%', density: 20},
     // Variant 1 : fenêtre enneigée à droite
-    {left: '84%', top: '28%', width: '16%', height: '30%', density: 28},
-    // Variant 2 : fenêtre sombre en haut à gauche derrière le sapin
-    {left: '2%', top: '18%', width: '28%', height: '20%', density: 22},
+    {left: '66%', top: '24%', width: '34%', height: '30%', density: 26},
+    // Variant 2 : fenêtre givrée à droite
+    {left: '65%', top: '20%', width: '35%', height: '32%', density: 22},
   ];
   const snowWindow =
     windowZones[profile.treeFallbackIndex % windowZones.length];
@@ -278,14 +278,14 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
           {/* Illustration de secours SVG du salon chaleureux */}
           <TreeSvgFallback variant={profile.treeFallbackIndex} />
 
-          {/* Image affichée EN ENTIER (object-contain, zéro rognage) */}
+          {/* Image affichée EN ENTIER et centrée (object-contain object-center) */}
           {!treeImgError && (
             <HeicAwareImage
               src={profile.treeImageUrl}
               alt={`Sapin de Noël de ${profile.name} dans un salon chaleureux`}
               isHeic={profile.treeImageIsHeic}
               onError={() => setTreeImgError(true)}
-              className="absolute inset-0 h-full w-full object-contain"
+              className="absolute inset-0 h-full w-full object-contain object-center"
             />
           )}
 
@@ -336,7 +336,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
           {/* Illumination spéciale du Grand Final lorsque la case 24 est ouverte */}
           {isGrandFinale && (
             <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_55%_14%,rgba(246,210,139,0.28),transparent_58%)]" />
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(246,210,139,0.28),transparent_58%)]" />
               {FINALE_STARS.map((star, idx) => (
                 <span
                   key={idx}

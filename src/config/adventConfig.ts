@@ -20,9 +20,9 @@ export const STORAGE_KEYS = {
 // Si un fichier "arbre.png" ou "arbre.jpg" existe dans le sous-dossier Drive,
 // il est utilisé prioritairement à la place de cette collection.
 export const TREE_GALLERY: string[] = [
-  '/src/assets/images/big_salon_tree_1_1796110376157.jpg',
-  '/src/assets/images/big_salon_tree_2_1796110378049.jpg',
-  '/src/assets/images/big_salon_tree_3_1796110377546.jpg',
+  '/src/assets/images/centered_salon_tree_1_1796116661400.jpg',
+  '/src/assets/images/centered_salon_tree_2_1796116662675.jpg',
+  '/src/assets/images/centered_salon_tree_3_1796116664273.jpg',
 ];
 
 // Photos de démonstration pour les surprises intégrées

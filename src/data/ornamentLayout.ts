@@ -69,12 +69,12 @@ function buildPyramid(
 }
 
 const SALON_TREE_LAYOUTS: OrnamentPosition[][] = [
-  // Variant 0 (big_salon_tree_1 : grand sapin centré à droite)
-  buildPyramid(68, 59, 6, 82, 31),
-  // Variant 1 (big_salon_tree_2 : grand sapin centré)
-  buildPyramid(56, 56, 5, 81, 35),
-  // Variant 2 (big_salon_tree_3 : grand sapin centré légèrement à gauche)
-  buildPyramid(48, 51, 6, 82, 33),
+  // Variant 0 (centered_salon_tree_1 : sapin centré, étoile à y=23%)
+  buildPyramid(50, 50, 23, 72, 24),
+  // Variant 1 (centered_salon_tree_2 : grand sapin centré, étoile à y=16.5%)
+  buildPyramid(50, 50, 16.5, 76, 29),
+  // Variant 2 (centered_salon_tree_3 : sapin centré, étoile à y=20%)
+  buildPyramid(50, 50, 20, 75, 26),
 ];
 
 export const ORNAMENT_LAYOUT_CENTERED: OrnamentPosition[] = buildPyramid(
