@@ -93,20 +93,25 @@ export const SurpriseModal: React.FC<SurpriseModalProps> = ({
           animate={{opacity: 1}}
           exit={{opacity: 0}}
           transition={{duration: 0.2}}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={onClose}
           role="dialog"
           aria-modal="true"
           aria-labelledby="surprise-modal-title"
         >
           <motion.article
-            initial={{opacity: 0, scale: 0.94, y: 12}}
-            animate={{opacity: 1, scale: 1, y: 0}}
-            exit={{opacity: 0, scale: 0.96, y: 8}}
-            transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
+            initial={{opacity: 0, y: 44, scale: 0.98}}
+            animate={{opacity: 1, y: 0, scale: 1}}
+            exit={{opacity: 0, y: 36, scale: 0.98}}
+            transition={{duration: 0.26, ease: [0.16, 1, 0.3, 1]}}
             onClick={(e) => e.stopPropagation()}
-            className="card-grain relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[#E5A95C]/30 bg-[#0E2019] p-6 text-[#F2F6F4] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.9)] sm:p-8"
+            className="card-grain relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] border border-[#E5A95C]/30 bg-[#0E2019] p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-[#F2F6F4] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.9)] sm:max-h-[90dvh] sm:rounded-3xl sm:p-8"
           >
+            {/* Poignée visuelle de feuille mobile */}
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/25 sm:hidden"
+            />
             {/* En-tête de la carte de vœux */}
             <div className="flex items-start justify-between gap-4">
               <div>

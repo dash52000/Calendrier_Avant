@@ -1,4 +1,4 @@
-import {ArrowRight, FolderOpen, Sparkles} from 'lucide-react';
+import {ArrowRight, FolderOpen} from 'lucide-react';
 import React, {useState} from 'react';
 import {AdventProfile, DataSourceMode, ProfileProgress} from '../types/advent';
 import {SnowCanvas} from './SnowCanvas';
@@ -34,34 +34,33 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const dateSummary = previewUnlocked
-    ? `Mode Aperçu actif · ${effectiveDecemberDay} / 24 jours débloqués`
+    ? `Mode Aperçu · ${effectiveDecemberDay} / 24 débloqués`
     : effectiveDecemberDay > 0
-      ? `${effectiveDecemberDay} décembre · ${effectiveDecemberDay} cases disponibles`
-      : 'Ouverture le 1er décembre · Mode Aperçu disponible dans les réglages';
+      ? `${effectiveDecemberDay} décembre · ${effectiveDecemberDay} cases ouvertes au choix`
+      : 'Ouverture le 1er décembre';
 
   return (
-    <section className="relative min-h-[calc(100dvh-3.5rem)] overflow-hidden px-4 py-8 sm:px-6 sm:py-12">
+    <section className="relative min-h-[calc(100dvh-3.5rem)] overflow-hidden px-4 py-6 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-10">
       <SnowCanvas density={40} className="opacity-70" />
 
       <div className="relative z-10 mx-auto max-w-6xl">
         <div className="max-w-2xl">
           <p className="text-xs font-medium tracking-wide text-[#9CB3A8]">
             <span>
-              {sourceMode === 'drive' ? 'Google Drive connecté' : 'Calendrier de démonstration'}
+              {sourceMode === 'drive' ? 'Album familial synchronisé' : 'Mode découverte'}
             </span>
             <span aria-hidden="true" className="mx-2 text-[#5E786D]">
               ·
             </span>
-            <span>{dateSummary}</span>
+            <span className="text-[#E5A95C]">{dateSummary}</span>
           </p>
 
-          <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#F2F6F4] sm:text-5xl [text-wrap:balance]">
+          <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-[#F2F6F4] sm:text-5xl [text-wrap:balance]">
             Qui ouvre son calendrier ?
           </h1>
 
-          <p className="mt-3 text-sm leading-relaxed text-[#B6C7BF] sm:text-base">
-            Choisissez votre sapin dans la forêt enchantée pour découvrir la surprise du jour,
-            relire vos cartes et utiliser vos bons privilèges.
+          <p className="mt-2.5 text-sm leading-relaxed text-[#B6C7BF] sm:text-base">
+            Touchez votre sapin pour entrer dans votre salon de Noël.
           </p>
         </div>
 
@@ -75,14 +74,14 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
               <button
                 type="button"
                 onClick={onRetryDrive}
-                className="min-h-[44px] rounded-xl border border-white/15 bg-[#10241C] px-4 py-2 text-xs font-medium text-white hover:bg-[#163025]"
+                className="min-h-[44px] rounded-xl border border-white/15 bg-[#10241C] px-4 py-2 text-xs font-medium text-white transition-transform active:scale-95 hover:bg-[#163025]"
               >
                 Réessayer
               </button>
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="min-h-[44px] rounded-xl bg-[#D97736] px-4 py-2 text-xs font-medium text-white hover:bg-[#c5672a]"
+                className="min-h-[44px] rounded-xl bg-[#D97736] px-4 py-2 text-xs font-medium text-white transition-transform active:scale-95 hover:bg-[#c5672a]"
               >
                 Configurer
               </button>
@@ -91,20 +90,20 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
         )}
 
         {loading ? (
-          <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((idx) => (
               <div
                 key={idx}
-                className="overflow-hidden rounded-2xl border border-white/10 bg-[#0E2019] p-4"
+                className="overflow-hidden rounded-3xl border border-white/10 bg-[#0E2019] p-4"
               >
-                <div className="aspect-[3/4] w-full animate-pulse rounded-xl bg-[#163025]" />
+                <div className="aspect-[3/4] w-full animate-pulse rounded-2xl bg-[#163025]" />
                 <div className="mt-4 h-6 w-1/2 animate-pulse rounded bg-[#163025]" />
                 <div className="mt-2 h-4 w-1/3 animate-pulse rounded bg-[#163025]" />
               </div>
             ))}
           </div>
         ) : profiles.length === 0 ? (
-          <div className="mt-10 rounded-2xl border border-white/10 bg-[#0E2019] p-8 text-center">
+          <div className="mt-8 rounded-3xl border border-white/10 bg-[#0E2019] p-8 text-center">
             <FolderOpen className="mx-auto h-10 w-10 text-[#E5A95C]" aria-hidden="true" />
             <h2 className="mt-4 font-display text-2xl font-semibold text-white">
               Aucun profil détecté
@@ -116,16 +115,17 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#D97736] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#c5672a]"
+              className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#D97736] px-5 py-2.5 text-sm font-semibold text-white transition-transform active:scale-95 hover:bg-[#c5672a]"
             >
               Ouvrir les réglages
             </button>
           </div>
         ) : (
-          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {profiles.map((profile) => {
               const progress = progressMap[profile.id];
               const openedCount = progress?.openedDays.length ?? 0;
+              const progressPercent = Math.round((openedCount / 24) * 100);
               const isLastVisited = profile.id === lastProfileId;
               const imgFailed = failedImages[profile.id];
 
@@ -134,9 +134,9 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
                   key={profile.id}
                   type="button"
                   onClick={() => onSelectProfile(profile.id)}
-                  className={`group relative flex flex-col overflow-hidden rounded-2xl border text-left transition-all duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] ${
+                  className={`group relative flex flex-col overflow-hidden rounded-3xl border text-left transition-all duration-200 active:scale-[0.98] sm:hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] ${
                     isLastVisited
-                      ? 'border-[#E5A95C]/50 bg-[#122920] shadow-[0_18px_40px_-15px_rgba(217,119,54,0.28)]'
+                      ? 'border-[#E5A95C]/55 bg-[#122920] shadow-[0_18px_40px_-15px_rgba(217,119,54,0.32)]'
                       : 'border-white/10 bg-[#0E2019] hover:border-[#E5A95C]/35 hover:bg-[#132920]'
                   }`}
                 >
@@ -158,7 +158,7 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
                     <div className="absolute inset-x-0 bottom-0 p-5">
                       {isLastVisited && (
                         <p className="mb-1 text-xs font-medium text-[#E5A95C]">
-                          Dernier calendrier ouvert
+                          Reprendre ici
                         </p>
                       )}
                       <h2 className="font-display text-2xl font-semibold text-white">
@@ -169,9 +169,15 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
                           {openedCount} / 24 surprises ouvertes
                         </span>
                         <span className="inline-flex items-center gap-1 font-medium text-[#F6D28B] transition-transform duration-200 group-hover:translate-x-0.5">
-                          Ouvrir
+                          Entrer
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
+                      </div>
+                      <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-white/12">
+                        <div
+                          style={{width: `${progressPercent}%`}}
+                          className="h-full rounded-full bg-gradient-to-r from-[#D97736] to-[#F6D28B] transition-all duration-300"
+                        />
                       </div>
                     </div>
                   </div>
@@ -180,26 +186,6 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
             })}
           </div>
         )}
-
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-[#8CA498]">
-          <p className="flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-[#E5A95C]" aria-hidden="true" />
-            <span>
-              {sourceMode === 'demo'
-                ? 'Vous explorez actuellement le jeu de démonstration intégré.'
-                : 'Synchronisé en lecture seule avec votre dossier Google Drive public.'}
-            </span>
-          </p>
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="min-h-[44px] font-medium text-[#E5A95C] underline-offset-4 hover:underline"
-          >
-            {sourceMode === 'demo'
-              ? 'Connecter mon Google Drive ou activer le Mode Aperçu'
-              : 'Paramètres Drive & Mode Aperçu'}
-          </button>
-        </div>
       </div>
     </section>
   );

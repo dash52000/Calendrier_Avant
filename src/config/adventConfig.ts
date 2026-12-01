@@ -5,7 +5,7 @@
 // Tant que ces valeurs restent vides, l'application démarre sur la démo intégrée.
 // ============================================================================
 export const GOOGLE_API_KEY = 'AIzaSyDKUz3CHWYm1P7SBMZUZ0ev5f-BQWfVosk';
-export const ROOT_FOLDER_ID = '1l53MCz9Ih3pcdZlFRhMHP_8UU0uCzg-B';
+export const ROOT_FOLDER_ID = '1ziEfnNtYrj4QSFPmdoGy3tuEcemdt-wu';
 
 // Code PIN par défaut pour accéder au Mode Aperçu et aux réglages Drive
 export const DEFAULT_ADMIN_PIN = '1225';

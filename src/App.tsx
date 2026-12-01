@@ -1,4 +1,5 @@
 import confetti from 'canvas-confetti';
+import {AnimatePresence, motion} from 'motion/react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {AdventTreeStage} from './components/AdventTreeStage';
 import {OfflineIndicator} from './components/OfflineIndicator';
@@ -6,6 +7,7 @@ import {ProfileSelector} from './components/ProfileSelector';
 import {SettingsModal} from './components/SettingsModal';
 import {SurpriseModal} from './components/SurpriseModal';
 import {TopBar} from './components/TopBar';
+import {triggerHaptic} from './utils/haptics';
 import {
   GOOGLE_API_KEY,
   isDriveConfigured,
@@ -86,9 +88,7 @@ export default function App() {
   const [loadingProfiles, setLoadingProfiles] = useState<boolean>(true);
   const [loadingProfileContent, setLoadingProfileContent] = useState<boolean>(false);
   const [driveError, setDriveError] = useState<string | null>(null);
-  const [viewingHome, setViewingHome] = useState<boolean>(
-    () => !loadInitialSettings().activeProfileId
-  );
+  const [viewingHome, setViewingHome] = useState<boolean>(true);
 
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [shakingDay, setShakingDay] = useState<number | null>(null);
@@ -211,6 +211,7 @@ export default function App() {
   }, [activeProfile, progressMap]);
 
   const handleSelectProfile = (profileId: string) => {
+    triggerHaptic('light');
     setSettings((prev) => ({...prev, activeProfileId: profileId}));
     setViewingHome(false);
     setSelectedDay(null);
@@ -218,6 +219,7 @@ export default function App() {
   };
 
   const handleChangeProfile = () => {
+    triggerHaptic('light');
     setViewingHome(true);
     setSelectedDay(null);
     setLockedNotice(null);
@@ -295,6 +297,7 @@ export default function App() {
     );
 
     if (state === 'locked') {
+      triggerHaptic('error');
       playLockedFrostTap(settings.soundEnabled);
       setShakingDay(day);
       if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
@@ -315,6 +318,7 @@ export default function App() {
     }
 
     if (state === 'available') {
+      triggerHaptic('success');
       setProgressMap((prev) => {
         const current = prev[activeProfile.id] ?? {
           openedDays: [],
@@ -331,6 +335,8 @@ export default function App() {
       });
       triggerFestiveConfetti(day);
       playFestiveChime(settings.soundEnabled);
+    } else {
+      triggerHaptic('light');
     }
 
     setSelectedDay(day);
@@ -338,6 +344,7 @@ export default function App() {
 
   const handleRedeemVoucher = (day: number) => {
     if (!activeProfile) return;
+    triggerHaptic('success');
     playVoucherValidated(settings.soundEnabled);
     setProgressMap((prev) => {
       const current = prev[activeProfile.id] ?? {
@@ -359,6 +366,7 @@ export default function App() {
 
   const handleSelectReaction = (day: number, reaction: ReactionId | null) => {
     if (!activeProfile) return;
+    triggerHaptic('light');
     setProgressMap((prev) => {
       const current = prev[activeProfile.id] ?? {
         openedDays: [],
@@ -420,7 +428,7 @@ export default function App() {
         ...prev,
         customApiKey: apiKey,
         customRootFolderId: folderId,
-        activeProfileId: driveProfiles[0]?.id ?? null,
+        activeProfileId: null,
       }));
       setProfiles(driveProfiles);
       setSourceMode('drive');
@@ -503,54 +511,78 @@ export default function App() {
 
   return (
     <div className="min-h-dvh text-[#F2F6F4]">
-      <TopBar
-        hasActiveProfile={showTreeView}
-        onChangeProfile={handleChangeProfile}
-        soundEnabled={settings.soundEnabled}
-        onToggleSound={handleToggleSound}
-        musicBoxEnabled={settings.musicBoxEnabled}
-        onToggleMusicBox={handleToggleMusicBox}
-        onOpenSettings={() => setSettingsOpen(true)}
-        previewUnlocked={settings.previewUnlocked}
-      />
+      {!showTreeView && (
+        <TopBar
+          hasActiveProfile={false}
+          onChangeProfile={handleChangeProfile}
+          soundEnabled={settings.soundEnabled}
+          onToggleSound={handleToggleSound}
+          musicBoxEnabled={settings.musicBoxEnabled}
+          onToggleMusicBox={handleToggleMusicBox}
+          onOpenSettings={() => setSettingsOpen(true)}
+          previewUnlocked={settings.previewUnlocked}
+        />
+      )}
 
       <main>
-        {showTreeView && activeProfile ? (
-          <AdventTreeStage
-            key={activeProfile.id}
-            profile={activeProfile}
-            progress={activeProgress}
-            effectiveDecemberDay={effectiveDecemberDay}
-            previewUnlocked={settings.previewUnlocked}
-            simulatedDay={settings.simulatedDay}
-            nightDimmerEnabled={settings.nightDimmerEnabled}
-            onToggleNightDimmer={() =>
-              setSettings((prev) => ({
-                ...prev,
-                nightDimmerEnabled: !prev.nightDimmerEnabled,
-              }))
-            }
-            shakingDay={shakingDay}
-            lockedNotice={lockedNotice}
-            loadingContent={loadingProfileContent}
-            onOrnamentClick={handleOrnamentClick}
-            onOpenSettings={() => setSettingsOpen(true)}
-          />
-        ) : (
-          <ProfileSelector
-            profiles={profiles}
-            progressMap={progressMap}
-            lastProfileId={settings.activeProfileId}
-            sourceMode={sourceMode}
-            previewUnlocked={settings.previewUnlocked}
-            effectiveDecemberDay={effectiveDecemberDay}
-            loading={loadingProfiles}
-            error={driveError}
-            onSelectProfile={handleSelectProfile}
-            onOpenSettings={() => setSettingsOpen(true)}
-            onRetryDrive={() => void loadProfiles(effectiveApiKey, effectiveFolderId)}
-          />
-        )}
+        <AnimatePresence mode="wait">
+          {showTreeView && activeProfile ? (
+            <motion.div
+              key={`tree-${activeProfile.id}`}
+              initial={{opacity: 0, scale: 0.985}}
+              animate={{opacity: 1, scale: 1}}
+              exit={{opacity: 0, scale: 0.985}}
+              transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
+            >
+              <AdventTreeStage
+                profile={activeProfile}
+                progress={activeProgress}
+                effectiveDecemberDay={effectiveDecemberDay}
+                previewUnlocked={settings.previewUnlocked}
+                simulatedDay={settings.simulatedDay}
+                soundEnabled={settings.soundEnabled}
+                onToggleSound={handleToggleSound}
+                musicBoxEnabled={settings.musicBoxEnabled}
+                onToggleMusicBox={handleToggleMusicBox}
+                nightDimmerEnabled={settings.nightDimmerEnabled}
+                onToggleNightDimmer={() =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    nightDimmerEnabled: !prev.nightDimmerEnabled,
+                  }))
+                }
+                shakingDay={shakingDay}
+                lockedNotice={lockedNotice}
+                loadingContent={loadingProfileContent}
+                onOrnamentClick={handleOrnamentClick}
+                onChangeProfile={handleChangeProfile}
+                onOpenSettings={() => setSettingsOpen(true)}
+              />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="home-selector"
+              initial={{opacity: 0}}
+              animate={{opacity: 1}}
+              exit={{opacity: 0}}
+              transition={{duration: 0.18}}
+            >
+              <ProfileSelector
+                profiles={profiles}
+                progressMap={progressMap}
+                lastProfileId={settings.activeProfileId}
+                sourceMode={sourceMode}
+                previewUnlocked={settings.previewUnlocked}
+                effectiveDecemberDay={effectiveDecemberDay}
+                loading={loadingProfiles}
+                error={driveError}
+                onSelectProfile={handleSelectProfile}
+                onOpenSettings={() => setSettingsOpen(true)}
+                onRetryDrive={() => void loadProfiles(effectiveApiKey, effectiveFolderId)}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
 
       <SurpriseModal

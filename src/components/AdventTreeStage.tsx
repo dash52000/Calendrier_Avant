@@ -6,17 +6,23 @@ import {
   Heart,
   Lock,
   Moon,
+  Music,
+  Settings,
   Sparkles,
   Star,
   Sun,
   Ticket,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
+import {AnimatePresence, motion} from 'motion/react';
 import React, {useState} from 'react';
 import {getOrnamentLayout} from '../data/ornamentLayout';
 import {AdventProfile, ProfileProgress} from '../types/advent';
 import {getChristmasCountdownText, getDayState} from '../utils/dateLogic';
 import {OrnamentButton} from './OrnamentButton';
+import {PWAInstallButton} from './PWAInstallButton';
 import {SnowCanvas} from './SnowCanvas';
 import {TreeGiftsPile} from './TreeGiftsPile';
 import {TreeSvgFallback} from './TreeSvgFallback';
@@ -27,12 +33,17 @@ interface AdventTreeStageProps {
   effectiveDecemberDay: number;
   previewUnlocked: boolean;
   simulatedDay: number | null;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
+  musicBoxEnabled: boolean;
+  onToggleMusicBox: () => void;
   nightDimmerEnabled: boolean;
   onToggleNightDimmer: () => void;
   shakingDay: number | null;
   lockedNotice: string | null;
   loadingContent: boolean;
   onOrnamentClick: (day: number) => void;
+  onChangeProfile: () => void;
   onOpenSettings: () => void;
 }
 
@@ -60,12 +71,17 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
   effectiveDecemberDay,
   previewUnlocked,
   simulatedDay,
+  soundEnabled,
+  onToggleSound,
+  musicBoxEnabled,
+  onToggleMusicBox,
   nightDimmerEnabled,
   onToggleNightDimmer,
   shakingDay,
   lockedNotice,
   loadingContent,
   onOrnamentClick,
+  onChangeProfile,
   onOpenSettings,
 }) => {
   const [treeImgError, setTreeImgError] = useState(false);
@@ -75,6 +91,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
 
   const openedCount = progress.openedDays.length;
   const isGrandFinale = progress.openedDays.includes(24);
+  const musicActive = soundEnabled && musicBoxEnabled;
   const countdownText = getChristmasCountdownText(
     effectiveDecemberDay,
     previewUnlocked,
@@ -113,169 +130,214 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
   const albumSurprise = albumDay ? profile.days[albumDay] : null;
 
   return (
-    <section className="relative flex h-[calc(100dvh-3.5rem)] w-full items-center justify-center overflow-hidden bg-[#090705]">
+    <section className="relative flex h-dvh w-full flex-col items-center overflow-hidden bg-[#090705] pb-[env(safe-area-inset-bottom)]">
       {/* Halo tamisé d'ambiance autour du cadre sur écrans larges */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_75%_at_50%_50%,rgba(217,119,54,0.16),rgba(16,36,28,0.22)_55%,#07120E_100%)]"
       />
 
-      {/* Cadre 9:16 dimensionné pour occuper tout l'écran disponible sans JAMAIS rogner l'image */}
-      <div
-        style={{
-          width: 'min(100vw, calc((100dvh - 3.5rem) * 9 / 16))',
-          height: 'min(calc(100dvh - 3.5rem), calc(100vw * 16 / 9))',
-        }}
-        className="relative z-10 overflow-hidden bg-[#120D0A] shadow-[0_0_90px_rgba(0,0,0,0.95)]"
-      >
-        {/* Illustration de secours SVG du salon chaleureux */}
-        <TreeSvgFallback variant={profile.treeFallbackIndex} />
+      {/* HUD supérieur dégagé de l'encoche / barre d'état téléphone */}
+      <div className="relative z-20 flex w-full max-w-[520px] shrink-0 items-center justify-between gap-2 px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2">
+        <button
+          type="button"
+          onClick={onChangeProfile}
+          className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/12 bg-[#091510]/85 py-1.5 pr-3 pl-1.5 text-left backdrop-blur-md transition-transform active:scale-95 hover:bg-[#10241C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C]"
+          aria-label="Changer de profil"
+          title="Changer de profil"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/8 text-[#E5A95C]">
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-display text-sm sm:text-base font-semibold leading-tight text-white">
+              {profile.name}
+            </span>
+            <span className="block truncate text-[10px] leading-tight text-[#F2E4D0]/90 tabular-nums">
+              {openedCount}/24 ·{' '}
+              <span className="text-[#F6D28B]">
+                {isGrandFinale ? 'Étoile illuminée' : countdownText}
+              </span>
+            </span>
+          </span>
+        </button>
 
-        {/* Image affichée EN ENTIER (object-contain, zéro rognage) */}
-        {!treeImgError && (
-          <img
-            src={profile.treeImageUrl}
-            alt={`Sapin de Noël de ${profile.name} dans un salon chaleureux`}
-            referrerPolicy="no-referrer"
-            onError={() => setTreeImgError(true)}
-            className="absolute inset-0 h-full w-full object-contain"
-          />
-        )}
+        <div className="flex shrink-0 items-center gap-1 rounded-2xl border border-white/12 bg-[#091510]/85 p-1 backdrop-blur-md shadow-lg">
+          <button
+            type="button"
+            onClick={onToggleMusicBox}
+            className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] ${
+              musicActive
+                ? 'bg-[#D97736]/30 text-[#F6D28B]'
+                : 'text-[#8FA89C] hover:bg-white/8 hover:text-white'
+            }`}
+            aria-label={
+              musicActive
+                ? 'Arrêter la boîte à musique de Noël'
+                : 'Jouer la boîte à musique de Noël'
+            }
+            title={musicActive ? 'Boîte à musique activée' : 'Boîte à musique'}
+          >
+            <Music className="h-4 w-4" aria-hidden="true" />
+          </button>
 
-        {/* Flocons discrets derrière la fenêtre du salon (ou sur les bords pour arbre personnalisé) */}
-        {profile.isCustomDriveTree ? (
-          <SnowCanvas density={36} className="opacity-55" />
-        ) : (
+          <button
+            type="button"
+            onClick={onToggleSound}
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#CBDAD3] transition-all active:scale-90 hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C]"
+            aria-label={soundEnabled ? 'Couper les sons festifs' : 'Activer les sons festifs'}
+            title={soundEnabled ? 'Sons activés' : 'Sons coupés'}
+          >
+            {soundEnabled ? (
+              <Volume2 className="h-4 w-4 text-[#E5A95C]" aria-hidden="true" />
+            ) : (
+              <VolumeX className="h-4 w-4 text-[#7D9489]" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleNightDimmer}
+            className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] ${
+              nightDimmerEnabled
+                ? 'bg-[#D97736]/30 text-[#FFE8B8]'
+                : 'text-[#CBDAD3] hover:bg-white/8 hover:text-white'
+            }`}
+            aria-label={
+              nightDimmerEnabled
+                ? 'Rétablir la luminosité du salon'
+                : 'Tamiser davantage la lumière du salon'
+            }
+            title={nightDimmerEnabled ? 'Ambiance nuit activée' : 'Tamiser le salon'}
+          >
+            {nightDimmerEnabled ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="inline-flex h-9 items-center gap-1 rounded-xl bg-white/8 px-2 text-xs font-semibold text-[#F2F6F4] transition-all active:scale-90 hover:bg-white/14 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C]"
+            title="Voir les cadeaux et l'album souvenirs"
+            aria-label="Cadeaux et album souvenirs"
+          >
+            <Gift className="h-4 w-4 text-[#E5A95C]" aria-hidden="true" />
+            <span className="tabular-nums">{openedCount}</span>
+          </button>
+
+          <PWAInstallButton compact />
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A95C] ${
+              previewUnlocked || effectiveDecemberDay === 0
+                ? 'bg-[#D97736]/25 text-[#F6D28B]'
+                : 'text-[#9CB3A8] hover:bg-white/8 hover:text-white'
+            }`}
+            aria-label="Réglages et Mode Aperçu"
+            title="Réglages et Mode Aperçu"
+          >
+            <Settings className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* Zone du sapin occupant tout l'espace restant sans JAMAIS rogner ni passer sous les boutons */}
+      <div className="relative z-10 flex min-h-0 w-full flex-1 items-center justify-center">
+        <div
+          style={{
+            width: 'min(100vw, calc((100dvh - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 9 / 16))',
+            height: 'min(calc(100dvh - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)), calc(100vw * 16 / 9))',
+          }}
+          className="relative overflow-hidden bg-[#120D0A] shadow-[0_0_90px_rgba(0,0,0,0.95)]"
+        >
+          {/* Illustration de secours SVG du salon chaleureux */}
+          <TreeSvgFallback variant={profile.treeFallbackIndex} />
+
+          {/* Image affichée EN ENTIER (object-contain, zéro rognage) */}
+          {!treeImgError && (
+            <img
+              src={profile.treeImageUrl}
+              alt={`Sapin de Noël de ${profile.name} dans un salon chaleureux`}
+              referrerPolicy="no-referrer"
+              onError={() => setTreeImgError(true)}
+              className="absolute inset-0 h-full w-full object-contain"
+            />
+          )}
+
+          {/* Flocons discrets derrière la fenêtre du salon (ou sur les bords pour arbre personnalisé) */}
+          {profile.isCustomDriveTree ? (
+            <SnowCanvas density={36} className="opacity-55" />
+          ) : (
+            <div
+              aria-hidden="true"
+              style={{
+                left: snowWindow.left,
+                top: snowWindow.top,
+                width: snowWindow.width,
+                height: snowWindow.height,
+              }}
+              className="pointer-events-none absolute overflow-hidden opacity-75"
+            >
+              <SnowCanvas density={snowWindow.density} />
+            </div>
+          )}
+
+          {/* Variateur de lumière du soir (tamise la pièce tout en préservant l'éclat des cases) */}
           <div
             aria-hidden="true"
-            style={{
-              left: snowWindow.left,
-              top: snowWindow.top,
-              width: snowWindow.width,
-              height: snowWindow.height,
-            }}
-            className="pointer-events-none absolute overflow-hidden opacity-75"
-          >
-            <SnowCanvas density={snowWindow.density} />
-          </div>
-        )}
+            className={`pointer-events-none absolute inset-0 bg-[#040302] transition-opacity duration-300 ${
+              nightDimmerEnabled ? 'opacity-42' : 'opacity-0'
+            }`}
+          />
 
-        {/* Variateur de lumière du soir (tamise la pièce tout en préservant l'éclat des cases) */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 bg-[#040302] transition-opacity duration-300 ${
-            nightDimmerEnabled ? 'opacity-42' : 'opacity-0'
-          }`}
-        />
-
-        {/* Lueur tamisée & crépitement visuel de la cheminée */}
-        {!profile.isCustomDriveTree && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-            <div
-              style={{left: hearth.left, top: hearth.top}}
-              className="animate-hearth-flicker absolute h-[22%] w-[24%] rounded-full bg-[radial-gradient(circle,rgba(255,165,68,0.48)_0%,rgba(217,119,54,0.18)_50%,transparent_75%)] blur-md"
-            />
-            <span
-              className="animate-ember-rise absolute h-1 w-1 rounded-full bg-[#FFD27D]"
-              style={{left: hearth.emberX, top: hearth.emberY, animationDelay: '0s'}}
-            />
-            <span
-              className="animate-ember-rise absolute h-1.5 w-1.5 rounded-full bg-[#FF9E44]"
-              style={{left: hearth.emberX, top: hearth.emberY, animationDelay: '1.1s'}}
-            />
-          </div>
-        )}
-
-        {/* Illumination spéciale du Grand Final lorsque la case 24 est ouverte */}
-        {isGrandFinale && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_55%_14%,rgba(246,210,139,0.28),transparent_58%)]" />
-            {FINALE_STARS.map((star, idx) => (
+          {/* Lueur tamisée & crépitement visuel de la cheminée */}
+          {!profile.isCustomDriveTree && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+              <div
+                style={{left: hearth.left, top: hearth.top}}
+                className="animate-hearth-flicker absolute h-[22%] w-[24%] rounded-full bg-[radial-gradient(circle,rgba(255,165,68,0.48)_0%,rgba(217,119,54,0.18)_50%,transparent_75%)] blur-md"
+              />
               <span
-                key={idx}
-                style={{left: star.x, top: star.y, animationDelay: star.delay}}
-                className="animate-pulse absolute text-[#FFE8B8] drop-shadow-[0_0_8px_rgba(246,210,139,0.95)]"
-              >
-                <Star className="h-3 w-3 fill-current" />
-              </span>
-            ))}
-          </div>
-        )}
+                className="animate-ember-rise absolute h-1 w-1 rounded-full bg-[#FFD27D]"
+                style={{left: hearth.emberX, top: hearth.emberY, animationDelay: '0s'}}
+              />
+              <span
+                className="animate-ember-rise absolute h-1.5 w-1.5 rounded-full bg-[#FF9E44]"
+                style={{left: hearth.emberX, top: hearth.emberY, animationDelay: '1.1s'}}
+              />
+            </div>
+          )}
 
-        {/* Discret bandeau supérieur transparent avec compte à rebours & variateur */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between bg-gradient-to-b from-[#080705]/75 via-[#080705]/30 to-transparent px-3.5 pt-2.5 pb-6">
-          <div>
-            <p className="font-display text-base sm:text-lg font-semibold text-white drop-shadow">
-              {profile.name}
-            </p>
-            <p className="text-[11px] text-[#F2E4D0]/95 tabular-nums drop-shadow">
-              <span>{openedCount} / 24</span>
-              <span aria-hidden="true" className="mx-1.5 text-[#F6D28B]/70">
-                ·
-              </span>
-              <span className="text-[#F6D28B]">
-                {isGrandFinale ? 'Étoile de Noël illuminée' : countdownText}
-              </span>
-            </p>
-          </div>
+          {/* Illumination spéciale du Grand Final lorsque la case 24 est ouverte */}
+          {isGrandFinale && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_55%_14%,rgba(246,210,139,0.28),transparent_58%)]" />
+              {FINALE_STARS.map((star, idx) => (
+                <span
+                  key={idx}
+                  style={{left: star.x, top: star.y, animationDelay: star.delay}}
+                  className="animate-pulse absolute text-[#FFE8B8] drop-shadow-[0_0_8px_rgba(246,210,139,0.95)]"
+                >
+                  <Star className="h-3 w-3 fill-current" />
+                </span>
+              ))}
+            </div>
+          )}
 
-          <div className="pointer-events-auto flex items-center gap-1.5">
-            {effectiveDecemberDay === 0 && (
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#E5A95C]/40 bg-[#0A1712]/75 px-2.5 py-1 text-[11px] font-medium text-[#F6D28B] backdrop-blur-sm hover:bg-[#142B22]"
-              >
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                <span>Tester</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onToggleNightDimmer}
-              className={`flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border backdrop-blur-sm transition-colors ${
-                nightDimmerEnabled
-                  ? 'border-[#E5A95C]/50 bg-[#D97736]/30 text-[#FFE8B8]'
-                  : 'border-white/15 bg-[#0A1712]/75 text-[#CBDAD3] hover:bg-[#142B22]'
-              }`}
-              aria-label={
-                nightDimmerEnabled
-                  ? 'Rétablir la luminosité du salon'
-                  : 'Tamiser davantage la lumière du salon'
-              }
-              title={
-                nightDimmerEnabled ? 'Ambiance nuit calme activée' : 'Tamiser le salon'
-              }
-            >
-              {nightDimmerEnabled ? (
-                <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0A1712]/75 px-2.5 py-1 text-[11px] font-medium text-[#F2F6F4] backdrop-blur-sm transition-colors hover:bg-[#142B22]"
-              title="Voir les cadeaux et l'album souvenirs"
-            >
-              <Gift className="h-3.5 w-3.5 text-[#E5A95C]" aria-hidden="true" />
-              <span className="tabular-nums">{openedCount}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Chargement des fichiers Drive */}
-        {loadingContent && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#07120E]/75 backdrop-blur-sm">
-            <Sparkles className="h-7 w-7 animate-pulse text-[#E5A95C]" aria-hidden="true" />
-            <p className="mt-3 text-sm font-medium text-[#E2ECE7]">
-              Préparation des surprises...
-            </p>
-          </div>
-        )}
+          {/* Chargement des fichiers Drive */}
+          {loadingContent && (
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#07120E]/75 backdrop-blur-sm">
+              <Sparkles className="h-7 w-7 animate-pulse text-[#E5A95C]" aria-hidden="true" />
+              <p className="mt-3 text-sm font-medium text-[#E2ECE7]">
+                Préparation des surprises...
+              </p>
+            </div>
+          )}
 
         {/* 24 cases discrètes sur le sapin */}
         <div className="absolute inset-0 z-10">
@@ -316,19 +378,33 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
             <span>{lockedNotice}</span>
           </div>
         )}
+        </div>
       </div>
 
-      {/* Tiroir : Cadeaux ouverts & Album Souvenirs de décembre */}
-      {drawerOpen && (
-        <div
-          className="fixed inset-0 z-40 flex justify-end bg-black/60 backdrop-blur-xs"
-          onClick={() => setDrawerOpen(false)}
-        >
-          <aside
-            onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-md flex-col border-l border-white/10 bg-[#0E2019] p-6 text-[#F2F6F4] shadow-2xl"
+      {/* Feuille mobile / Tiroir latéral : Cadeaux ouverts & Album Souvenirs de décembre */}
+      <AnimatePresence>
+        {drawerOpen && (
+          <motion.div
+            initial={{opacity: 0}}
+            animate={{opacity: 1}}
+            exit={{opacity: 0}}
+            transition={{duration: 0.2}}
+            className="fixed inset-0 z-40 flex items-end justify-center bg-black/65 backdrop-blur-xs sm:items-stretch sm:justify-end"
+            onClick={() => setDrawerOpen(false)}
           >
-            <div className="flex items-center justify-between">
+            <motion.aside
+              initial={{y: 48, opacity: 0}}
+              animate={{y: 0, opacity: 1}}
+              exit={{y: 40, opacity: 0}}
+              transition={{duration: 0.25, ease: [0.16, 1, 0.3, 1]}}
+              onClick={(e) => e.stopPropagation()}
+              className="flex max-h-[86dvh] w-full flex-col rounded-t-[28px] border-t border-white/12 bg-[#0E2019] p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-[#F2F6F4] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:border-t-0 sm:border-l sm:p-6"
+            >
+              <div
+                aria-hidden="true"
+                className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden"
+              />
+              <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-[#E5A95C]">
                   Salon de {profile.name} · {countdownText}
@@ -528,9 +604,10 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
                 )
               )}
             </div>
-          </aside>
-        </div>
-      )}
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 };

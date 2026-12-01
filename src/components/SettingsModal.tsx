@@ -1,4 +1,5 @@
 import {CheckCircle2, FolderSync, KeyRound, Lock, RotateCcw, Sparkles, X} from 'lucide-react';
+import {AnimatePresence, motion} from 'motion/react';
 import React, {useEffect, useState} from 'react';
 import {DEFAULT_ADMIN_PIN} from '../config/adventConfig';
 import {AdventProfile, AppSettings, DataSourceMode} from '../types/advent';
@@ -77,8 +78,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (pinInput.trim() === DEFAULT_ADMIN_PIN) {
@@ -101,18 +100,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="settings-modal-title"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/12 bg-[#0E2019] p-6 text-[#F2F6F4] shadow-2xl sm:p-7"
-      >
-        <div className="flex items-start justify-between gap-4">
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{opacity: 0}}
+          animate={{opacity: 1}}
+          exit={{opacity: 0}}
+          transition={{duration: 0.2}}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={onClose}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="settings-modal-title"
+        >
+          <motion.div
+            initial={{opacity: 0, y: 44, scale: 0.98}}
+            animate={{opacity: 1, y: 0, scale: 1}}
+            exit={{opacity: 0, y: 36, scale: 0.98}}
+            transition={{duration: 0.25, ease: [0.16, 1, 0.3, 1]}}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] border border-white/12 bg-[#0E2019] p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-[#F2F6F4] shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl sm:p-7"
+          >
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/25 sm:hidden"
+            />
+            <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-[#E5A95C]">Administration</p>
             <h2
@@ -429,7 +442,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
         )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
