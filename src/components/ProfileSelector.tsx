@@ -1,6 +1,7 @@
 import {ArrowRight, FolderOpen} from 'lucide-react';
 import React, {useState} from 'react';
 import {AdventProfile, DataSourceMode, ProfileProgress} from '../types/advent';
+import {HeicAwareImage} from './HeicAwareImage';
 import {SnowCanvas} from './SnowCanvas';
 import {TreeSvgFallback} from './TreeSvgFallback';
 
@@ -143,10 +144,10 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
                   <div className="relative aspect-[9/16] w-full overflow-hidden bg-[#081510]">
                     <TreeSvgFallback variant={profile.treeFallbackIndex} />
                     {!imgFailed && (
-                      <img
+                      <HeicAwareImage
                         src={profile.treeImageUrl}
                         alt={`Sapin de ${profile.name}`}
-                        referrerPolicy="no-referrer"
+                        isHeic={profile.treeImageIsHeic}
                         onError={() =>
                           setFailedImages((prev) => ({...prev, [profile.id]: true}))
                         }

@@ -41,6 +41,8 @@ import {
   getEffectiveDecemberDay,
 } from './utils/dateLogic';
 
+const CURRENT_CONFIG_SIGNATURE = `${GOOGLE_API_KEY}::${ROOT_FOLDER_ID}`;
+
 const DEFAULT_SETTINGS: AppSettings = {
   activeProfileId: null,
   soundEnabled: true,
@@ -48,8 +50,10 @@ const DEFAULT_SETTINGS: AppSettings = {
   nightDimmerEnabled: false,
   previewUnlocked: false,
   simulatedDay: null,
-  customApiKey: GOOGLE_API_KEY,
-  customRootFolderId: ROOT_FOLDER_ID,
+  customApiKey: '',
+  customRootFolderId: '',
+  configSignature: CURRENT_CONFIG_SIGNATURE,
+  forceDemo: false,
 };
 
 function loadInitialSettings(): AppSettings {
@@ -57,11 +61,14 @@ function loadInitialSettings(): AppSettings {
     const raw = window.localStorage.getItem(STORAGE_KEYS.SETTINGS);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    const configChanged = parsed.configSignature !== CURRENT_CONFIG_SIGNATURE;
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
-      customApiKey: parsed.customApiKey ?? GOOGLE_API_KEY,
-      customRootFolderId: parsed.customRootFolderId ?? ROOT_FOLDER_ID,
+      customApiKey: configChanged ? '' : (parsed.customApiKey ?? ''),
+      customRootFolderId: configChanged ? '' : (parsed.customRootFolderId ?? ''),
+      forceDemo: configChanged ? false : Boolean(parsed.forceDemo),
+      configSignature: CURRENT_CONFIG_SIGNATURE,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -119,8 +126,12 @@ export default function App() {
     }
   }, [progressMap]);
 
-  const effectiveApiKey = settings.customApiKey || GOOGLE_API_KEY;
-  const effectiveFolderId = settings.customRootFolderId || ROOT_FOLDER_ID;
+  const effectiveApiKey = settings.forceDemo
+    ? ''
+    : settings.customApiKey || GOOGLE_API_KEY;
+  const effectiveFolderId = settings.forceDemo
+    ? ''
+    : settings.customRootFolderId || ROOT_FOLDER_ID;
 
   const loadProfiles = useCallback(
     async (apiKey: string, folderId: string) => {
@@ -426,8 +437,10 @@ export default function App() {
       const driveProfiles = await fetchDriveProfiles(apiKey, folderId);
       setSettings((prev) => ({
         ...prev,
-        customApiKey: apiKey,
-        customRootFolderId: folderId,
+        customApiKey: apiKey === GOOGLE_API_KEY ? '' : apiKey,
+        customRootFolderId: folderId === ROOT_FOLDER_ID ? '' : folderId,
+        configSignature: CURRENT_CONFIG_SIGNATURE,
+        forceDemo: false,
         activeProfileId: null,
       }));
       setProfiles(driveProfiles);
@@ -456,6 +469,7 @@ export default function App() {
       ...prev,
       customApiKey: '',
       customRootFolderId: '',
+      forceDemo: true,
       activeProfileId: null,
     }));
     setProfiles(getDemoProfiles());

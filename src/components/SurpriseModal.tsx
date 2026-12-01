@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  ExternalLink,
   Film,
   Heart,
   ImageOff,
@@ -12,6 +13,7 @@ import {
 import {AnimatePresence, motion} from 'motion/react';
 import React, {useEffect, useState} from 'react';
 import {DaySurprise, ReactionId} from '../types/advent';
+import {HeicAwareImage} from './HeicAwareImage';
 
 interface SurpriseModalProps {
   isOpen: boolean;
@@ -142,7 +144,7 @@ export const SurpriseModal: React.FC<SurpriseModalProps> = ({
 
             <div className="my-5 h-px w-full bg-gradient-to-r from-[#E5A95C]/40 via-white/10 to-transparent" />
 
-            {/* Vidéo surprise si présente (01.mp4 / 01.webm / 01.mov) */}
+            {/* Vidéo surprise si présente (01.mp4 / 01.mov / 01.m4v / 01.webm) */}
             {surprise.videoUrl && (
               <div className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-[#081510]">
                 {!videoFailed ? (
@@ -155,22 +157,33 @@ export const SurpriseModal: React.FC<SurpriseModalProps> = ({
                     className="max-h-[55dvh] w-full object-contain bg-black"
                   />
                 ) : (
-                  <div className="flex h-44 flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#10241C] to-[#081510] p-4 text-center text-xs text-[#9CB3A8]">
+                  <div className="flex h-44 flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#10241C] to-[#081510] p-4 text-center text-xs text-[#9CB3A8]">
                     <Film className="h-6 w-6 text-[#E5A95C]/70" aria-hidden="true" />
-                    <span>Vidéo indisponible hors ligne ou format non supporté.</span>
+                    <span>
+                      Vidéo indisponible dans ce navigateur (format iPhone HEVC ou hors ligne).
+                    </span>
+                    <a
+                      href={surprise.videoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E5A95C]/40 bg-[#D97736]/25 px-3.5 py-1.5 text-xs font-medium text-[#F6D28B] hover:bg-[#D97736]/35"
+                    >
+                      <span>Ouvrir la vidéo</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
                   </div>
                 )}
               </div>
             )}
 
-            {/* Photo surprise affichée en entier sans rognage */}
+            {/* Photo surprise affichée en entier sans rognage (inclut HEIC iPhone) */}
             {surprise.imageUrl && (
               <div className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-[#081510]">
                 {!imgFailed ? (
-                  <img
+                  <HeicAwareImage
                     src={surprise.imageUrl}
                     alt={`Surprise photo du ${surprise.day} décembre`}
-                    referrerPolicy="no-referrer"
+                    isHeic={surprise.imageIsHeic}
                     onError={() => setImgFailed(true)}
                     className="max-h-[55dvh] w-full object-contain"
                   />

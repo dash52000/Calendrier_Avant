@@ -13,6 +13,7 @@ export interface OrnamentPosition {
 export interface DaySurprise {
   day: number;
   imageUrl?: string;
+  imageIsHeic?: boolean;
   videoUrl?: string;
   text?: string;
   voucherText?: string;
@@ -23,6 +24,7 @@ export interface AdventProfile {
   id: string;
   name: string;
   treeImageUrl: string;
+  treeImageIsHeic?: boolean;
   treeFallbackIndex: number;
   isCustomDriveTree: boolean;
   days: Record<number, DaySurprise>;
@@ -47,6 +49,8 @@ export interface AppSettings {
   simulatedDay: number | null;
   customApiKey: string;
   customRootFolderId: string;
+  configSignature?: string;
+  forceDemo?: boolean;
 }
 
 export type DayState = 'locked' | 'available' | 'opened';

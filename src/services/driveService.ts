@@ -65,8 +65,9 @@ export async function fetchDriveProfiles(
 /**
  * Charge le contenu complet d'un sous-dossier de profil (arbre personnalisé + jours 01 à 24).
  * Conventions reconnues :
- * - arbre.png / arbre.jpg / arbre.jpeg / arbre.webp -> décor prioritaire de l'arbre
- * - 01.jpg / 01.png / 01.webp (ou 1.jpg) -> photo du jour
+ * - arbre.png / arbre.jpg / arbre.jpeg / arbre.webp / arbre.heic -> décor prioritaire de l'arbre
+ * - 01.jpg / 01.png / 01.webp / 01.heic (ou 1.jpg) -> photo du jour
+ * - 01.mp4 / 01.mov / 01.m4v / 01.webm -> vidéo du jour
  * - 01.txt (ou 1.txt) -> texte / mot doux du jour
  * - 01_bon.txt (ou 1_bon.txt) -> bon cadeau / ticket privilège
  */
@@ -83,6 +84,7 @@ export async function fetchDriveProfileContents(
   const files = data.files ?? [];
 
   let customTreeUrl = profile.treeImageUrl;
+  let treeImageIsHeic = false;
   let isCustomDriveTree = false;
 
   const daysMap: Record<number, DaySurprise> = {};
@@ -94,18 +96,27 @@ export async function fetchDriveProfileContents(
 
   for (const file of files) {
     const lowerName = file.name.trim().toLowerCase();
+    const mime = file.mimeType.toLowerCase();
 
     // Vérification du visuel d'arbre personnalisé prioritaire
-    if (/^arbre\.(png|jpe?g|webp)$/i.test(lowerName)) {
+    const treeMatch = /^arbre\.(png|jpe?g|webp|heic|heif)$/i.exec(lowerName);
+    if (treeMatch) {
+      const treeExt = treeMatch[1].toLowerCase();
       customTreeUrl = buildDriveMediaUrl(file.id, apiKey);
+      treeImageIsHeic =
+        treeExt === 'heic' ||
+        treeExt === 'heif' ||
+        mime === 'image/heic' ||
+        mime === 'image/heif';
       isCustomDriveTree = true;
       continue;
     }
 
-    // Convention de fichiers 01..24 (images, vidéos, textes, bons privilèges)
-    const match = /^0?([1-9]|1\d|2[0-4])(?:(_bon))?\.(jpg|jpeg|png|webp|mp4|webm|mov|txt)$/i.exec(
-      lowerName
-    );
+    // Convention de fichiers 01..24 (images dont HEIC iPhone, vidéos, textes, bons privilèges)
+    const match =
+      /^0?([1-9]|1\d|2[0-4])(?:(_bon))?\.(jpg|jpeg|png|webp|heic|heif|mp4|webm|mov|m4v|3gp|txt)$/i.exec(
+        lowerName
+      );
     if (!match) continue;
 
     const dayNum = parseInt(match[1], 10);
@@ -133,11 +144,24 @@ export async function fetchDriveProfileContents(
             // Tolérance aux erreurs individuelles de lecture
           })
       );
-    } else if (!isVoucher && (ext === 'mp4' || ext === 'webm' || ext === 'mov')) {
+    } else if (
+      !isVoucher &&
+      (ext === 'mp4' ||
+        ext === 'webm' ||
+        ext === 'mov' ||
+        ext === 'm4v' ||
+        ext === '3gp' ||
+        mime.startsWith('video/'))
+    ) {
       daysMap[dayNum].videoUrl = buildDriveMediaUrl(file.id, apiKey);
       daysMap[dayNum].hasContent = true;
     } else if (!isVoucher) {
       daysMap[dayNum].imageUrl = buildDriveMediaUrl(file.id, apiKey);
+      daysMap[dayNum].imageIsHeic =
+        ext === 'heic' ||
+        ext === 'heif' ||
+        mime === 'image/heic' ||
+        mime === 'image/heif';
       daysMap[dayNum].hasContent = true;
     }
   }
@@ -147,6 +171,7 @@ export async function fetchDriveProfileContents(
   return {
     ...profile,
     treeImageUrl: customTreeUrl,
+    treeImageIsHeic,
     isCustomDriveTree,
     days: daysMap,
     loaded: true,

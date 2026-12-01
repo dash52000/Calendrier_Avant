@@ -1,7 +1,7 @@
 import {CheckCircle2, FolderSync, KeyRound, Lock, RotateCcw, Sparkles, X} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
 import React, {useEffect, useState} from 'react';
-import {DEFAULT_ADMIN_PIN} from '../config/adventConfig';
+import {DEFAULT_ADMIN_PIN, GOOGLE_API_KEY, ROOT_FOLDER_ID} from '../config/adventConfig';
 import {AdventProfile, AppSettings, DataSourceMode} from '../types/advent';
 
 interface SettingsModalProps {
@@ -35,8 +35,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [pinError, setPinError] = useState(false);
   const [unlockedInModal, setUnlockedInModal] = useState(settings.previewUnlocked);
 
-  const [apiKeyInput, setApiKeyInput] = useState(settings.customApiKey);
-  const [folderIdInput, setFolderIdInput] = useState(settings.customRootFolderId);
+  const [apiKeyInput, setApiKeyInput] = useState(
+    settings.customApiKey || GOOGLE_API_KEY
+  );
+  const [folderIdInput, setFolderIdInput] = useState(
+    settings.customRootFolderId || ROOT_FOLDER_ID
+  );
   const [testingDrive, setTestingDrive] = useState(false);
   const [driveFeedback, setDriveFeedback] = useState<{
     ok: boolean;
@@ -56,8 +60,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setConfirmReset(false);
       setConfirmProfileReset(false);
       setSelectedResetProfileId(settings.activeProfileId ?? profiles[0]?.id ?? '');
-      setApiKeyInput(settings.customApiKey);
-      setFolderIdInput(settings.customRootFolderId);
+      setApiKeyInput(settings.customApiKey || GOOGLE_API_KEY);
+      setFolderIdInput(settings.customRootFolderId || ROOT_FOLDER_ID);
       setUnlockedInModal(settings.previewUnlocked);
     }
   }, [
@@ -351,11 +355,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   Créez un sous-dossier par personne (<code className="text-[#E5A95C]">Léa/</code>), puis placez pour chaque jour (<code className="text-[#CBDAD3]">01</code> à <code className="text-[#CBDAD3]">24</code>) :
                 </p>
                 <p>
-                  <code className="text-[#CBDAD3]">01.jpg</code> (.png/.webp) pour la photo ·{' '}
-                  <code className="text-[#CBDAD3]">01.mp4</code> (.webm/.mov) pour une vidéo ·{' '}
+                  <code className="text-[#CBDAD3]">01.jpg</code> (.png/.webp/.heic) pour la photo ·{' '}
+                  <code className="text-[#CBDAD3]">01.mp4</code> (.mov/.m4v/.webm) pour une vidéo ·{' '}
                   <code className="text-[#CBDAD3]">01.txt</code> pour le mot doux ·{' '}
                   <code className="text-[#CBDAD3]">01_bon.txt</code> pour un bon privilège ·{' '}
-                  <code className="text-[#CBDAD3]">arbre.png</code> (.jpg) pour un sapin sur mesure.
+                  <code className="text-[#CBDAD3]">arbre.png</code> (.jpg/.heic) pour un sapin sur mesure.
                 </p>
               </div>
             </form>

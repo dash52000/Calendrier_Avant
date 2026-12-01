@@ -21,6 +21,7 @@ import React, {useState} from 'react';
 import {getOrnamentLayout} from '../data/ornamentLayout';
 import {AdventProfile, ProfileProgress} from '../types/advent';
 import {getChristmasCountdownText, getDayState} from '../utils/dateLogic';
+import {HeicAwareImage} from './HeicAwareImage';
 import {OrnamentButton} from './OrnamentButton';
 import {PWAInstallButton} from './PWAInstallButton';
 import {SnowCanvas} from './SnowCanvas';
@@ -260,10 +261,10 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
 
           {/* Image affichée EN ENTIER (object-contain, zéro rognage) */}
           {!treeImgError && (
-            <img
+            <HeicAwareImage
               src={profile.treeImageUrl}
               alt={`Sapin de Noël de ${profile.name} dans un salon chaleureux`}
-              referrerPolicy="no-referrer"
+              isHeic={profile.treeImageIsHeic}
               onError={() => setTreeImgError(true)}
               className="absolute inset-0 h-full w-full object-contain"
             />
@@ -552,10 +553,10 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
 
                       {albumSurprise.imageUrl && (
                         <div className="overflow-hidden rounded-xl bg-[#081510]">
-                          <img
+                          <HeicAwareImage
                             src={albumSurprise.imageUrl}
                             alt={`Souvenir du ${albumDay} décembre`}
-                            referrerPolicy="no-referrer"
+                            isHeic={albumSurprise.imageIsHeic}
                             className="max-h-60 w-full object-contain"
                           />
                         </div>
