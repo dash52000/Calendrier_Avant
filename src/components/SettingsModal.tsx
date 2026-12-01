@@ -364,12 +364,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </form>
 
-            {/* Section 3 : Réinitialisation locale par profil ou globale */}
+            {/* Section 3 : Réinitialisation partagée par profil ou globale */}
             <div className="space-y-4 rounded-2xl border border-white/10 bg-[#12271F] p-4">
               <div>
-                <p className="text-xs font-semibold text-white">Progression locale</p>
+                <p className="text-xs font-semibold text-white">Progression partagée</p>
                 <p className="text-[11px] text-[#9CB3A8]">
-                  Réinitialisez un seul membre de la famille ou l'ensemble des profils.
+                  Réinitialisez un seul membre de la famille ou l'ensemble des profils (synchronisé sur tout le site).
                 </p>
               </div>
 
@@ -419,7 +419,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-3">
                 <span className="text-[11px] text-[#9CB3A8]">
-                  Tout effacer sur cet appareil
+                  Tout réinitialiser pour tout le monde
                 </span>
                 {!confirmReset ? (
                   <button

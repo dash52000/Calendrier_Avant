@@ -1,0 +1,69 @@
+{
+  "entities": {
+    "ProfileProgressDoc": {
+      "title": "ProfileProgressDoc",
+      "description": "Shared real-time Advent calendar progress for a single family profile.",
+      "type": "object",
+      "properties": {
+        "calendarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identifier of the calendar root folder or 'demo'."
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identifier of the profile subfolder or demo profile."
+        },
+        "openedDays": {
+          "type": "array",
+          "description": "Bounded list (max 24 entries) of opened December day integers (1..24)."
+        },
+        "redeemedVouchers": {
+          "type": "object",
+          "description": "Map of day string ('1'..'24') to ISO redemption timestamp string."
+        },
+        "reactions": {
+          "type": "object",
+          "description": "Map of day string ('1'..'24') to reaction ID ('heart' | 'magic' | 'joy' | 'star')."
+        },
+        "notes": {
+          "type": "object",
+          "description": "Map of day string ('1'..'24') to short personal memory note (max 500 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (request.time, immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp (request.time)."
+        }
+      },
+      "required": [
+        "calendarId",
+        "profileId",
+        "openedDays",
+        "redeemedVouchers",
+        "reactions",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/profile_progress/{progressId}": {
+      "schema": {
+        "$ref": "#/entities/ProfileProgressDoc"
+      },
+      "description": "Shared family Advent progress synchronized across all devices."
+    }
+  }
+}

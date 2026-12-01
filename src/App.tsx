@@ -20,6 +20,15 @@ import {
   fetchDriveProfiles,
 } from './services/driveService';
 import {
+  subscribeCalendarProgress,
+  syncNote,
+  syncOpenDay,
+  syncReaction,
+  syncRedeemVoucher,
+  syncResetCalendar,
+  syncResetProfile,
+} from './services/progressSyncService';
+import {
   AdventProfile,
   AppSettings,
   DataSourceMode,
@@ -165,6 +174,19 @@ export default function App() {
   useEffect(() => {
     void loadProfiles(effectiveApiKey, effectiveFolderId);
   }, [effectiveApiKey, effectiveFolderId, loadProfiles]);
+
+  const activeCalendarId =
+    sourceMode === 'drive' && effectiveFolderId ? effectiveFolderId : 'demo';
+
+  // Synchronisation temps réel Firestore partagée entre tous les appareils
+  useEffect(() => {
+    const unsubscribe = subscribeCalendarProgress(activeCalendarId, (remoteMap) => {
+      setProgressMap(remoteMap);
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [activeCalendarId]);
 
   const activeProfile = useMemo(
     () => profiles.find((p) => p.id === settings.activeProfileId) ?? null,
@@ -344,6 +366,7 @@ export default function App() {
           },
         };
       });
+      void syncOpenDay(activeCalendarId, activeProfile.id, day);
       triggerFestiveConfetti(day);
       playFestiveChime(settings.soundEnabled);
     } else {
@@ -357,6 +380,7 @@ export default function App() {
     if (!activeProfile) return;
     triggerHaptic('success');
     playVoucherValidated(settings.soundEnabled);
+    const redeemedAt = new Date().toISOString();
     setProgressMap((prev) => {
       const current = prev[activeProfile.id] ?? {
         openedDays: [],
@@ -368,11 +392,12 @@ export default function App() {
           ...current,
           redeemedVouchers: {
             ...current.redeemedVouchers,
-            [day]: new Date().toISOString(),
+            [day]: redeemedAt,
           },
         },
       };
     });
+    void syncRedeemVoucher(activeCalendarId, activeProfile.id, day, redeemedAt);
   };
 
   const handleSelectReaction = (day: number, reaction: ReactionId | null) => {
@@ -397,6 +422,7 @@ export default function App() {
         },
       };
     });
+    void syncReaction(activeCalendarId, activeProfile.id, day, reaction);
   };
 
   const handleSaveNote = (day: number, noteText: string) => {
@@ -420,6 +446,7 @@ export default function App() {
         },
       };
     });
+    void syncNote(activeCalendarId, activeProfile.id, day, noteText);
   };
 
   const handleConnectDrive = async (
@@ -487,11 +514,16 @@ export default function App() {
     if (activeProfile?.id === profileId) {
       setSelectedDay(null);
     }
+    void syncResetProfile(activeCalendarId, profileId);
   };
 
   const handleResetProgress = () => {
     setProgressMap({});
     setSelectedDay(null);
+    void syncResetCalendar(
+      activeCalendarId,
+      profiles.map((p) => p.id)
+    );
   };
 
   const currentSurprise =

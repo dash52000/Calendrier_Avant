@@ -1,0 +1,112 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCompositeId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 260 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDayMap(m) {
+      return m is map
+        && m.size() <= 24
+        && m.keys().hasOnly([
+          '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12',
+          '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24'
+        ]);
+    }
+
+    function isValidProgress(data) {
+      return data.keys().hasAll([
+          'calendarId',
+          'profileId',
+          'openedDays',
+          'redeemedVouchers',
+          'reactions',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'calendarId',
+          'profileId',
+          'openedDays',
+          'redeemedVouchers',
+          'reactions',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.calendarId)
+        && isValidId(data.profileId)
+        && data.openedDays is list
+        && data.openedDays.size() <= 24
+        && (
+          data.openedDays.size() == 0
+          || (
+            data.openedDays[0] is int
+            && data.openedDays[0] >= 1
+            && data.openedDays[0] <= 24
+          )
+        )
+        && isValidDayMap(data.redeemedVouchers)
+        && isValidDayMap(data.reactions)
+        && isValidDayMap(data.notes)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Connectivity probe document
+    match /test/connection {
+      allow get: if request.time != null;
+    }
+
+    // Shared real-time Advent calendar progress per profile
+    match /profile_progress/{progressId} {
+      allow get: if isValidCompositeId(progressId);
+      allow list: if isValidId(resource.data.calendarId) && isValidId(resource.data.profileId);
+
+      allow create: if isValidCompositeId(progressId)
+        && isValidProgress(incoming())
+        && progressId == incoming().calendarId + '__' + incoming().profileId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidCompositeId(progressId)
+        && isValidProgress(incoming())
+        && incoming().calendarId == existing().calendarId
+        && incoming().profileId == existing().profileId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['openedDays', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['redeemedVouchers', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'openedDays',
+            'redeemedVouchers',
+            'reactions',
+            'notes',
+            'updatedAt'
+          ])
+        );
+    }
+  }
+}
