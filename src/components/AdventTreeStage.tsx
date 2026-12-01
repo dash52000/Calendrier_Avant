@@ -1,9 +1,23 @@
-import {Gift, Heart, Lock, Sparkles, Star, Ticket, X} from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Film,
+  Gift,
+  Heart,
+  Lock,
+  Moon,
+  Sparkles,
+  Star,
+  Sun,
+  Ticket,
+  X,
+} from 'lucide-react';
 import React, {useState} from 'react';
 import {getOrnamentLayout} from '../data/ornamentLayout';
 import {AdventProfile, ProfileProgress} from '../types/advent';
 import {getChristmasCountdownText, getDayState} from '../utils/dateLogic';
 import {OrnamentButton} from './OrnamentButton';
+import {SnowCanvas} from './SnowCanvas';
 import {TreeGiftsPile} from './TreeGiftsPile';
 import {TreeSvgFallback} from './TreeSvgFallback';
 
@@ -13,6 +27,8 @@ interface AdventTreeStageProps {
   effectiveDecemberDay: number;
   previewUnlocked: boolean;
   simulatedDay: number | null;
+  nightDimmerEnabled: boolean;
+  onToggleNightDimmer: () => void;
   shakingDay: number | null;
   lockedNotice: string | null;
   loadingContent: boolean;
@@ -31,12 +47,21 @@ const FINALE_STARS = [
   {x: '76%', y: '69%', delay: '0.2s'},
 ];
 
+const REACTION_LABELS: Record<string, string> = {
+  heart: 'Coup de cœur',
+  magic: 'Magique',
+  joy: 'Joyeux',
+  star: 'Inoubliable',
+};
+
 export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
   profile,
   progress,
   effectiveDecemberDay,
   previewUnlocked,
   simulatedDay,
+  nightDimmerEnabled,
+  onToggleNightDimmer,
   shakingDay,
   lockedNotice,
   loadingContent,
@@ -45,6 +70,8 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
 }) => {
   const [treeImgError, setTreeImgError] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<'gifts' | 'album'>('gifts');
+  const [albumIndex, setAlbumIndex] = useState(0);
 
   const openedCount = progress.openedDays.length;
   const isGrandFinale = progress.openedDays.includes(24);
@@ -68,6 +95,22 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
   ];
   const hearth =
     hearthPositions[profile.treeFallbackIndex % hearthPositions.length];
+
+  const windowZones = [
+    // Variant 0 : légère brume givrée dans le coin haut gauche
+    {left: '0%', top: '0%', width: '32%', height: '32%', density: 18},
+    // Variant 1 : fenêtre enneigée à droite
+    {left: '84%', top: '28%', width: '16%', height: '30%', density: 28},
+    // Variant 2 : fenêtre sombre en haut à gauche derrière le sapin
+    {left: '2%', top: '18%', width: '28%', height: '20%', density: 22},
+  ];
+  const snowWindow =
+    windowZones[profile.treeFallbackIndex % windowZones.length];
+
+  const safeAlbumIdx =
+    sortedOpened.length > 0 ? Math.min(albumIndex, sortedOpened.length - 1) : 0;
+  const albumDay = sortedOpened[safeAlbumIdx];
+  const albumSurprise = albumDay ? profile.days[albumDay] : null;
 
   return (
     <section className="relative flex h-[calc(100dvh-3.5rem)] w-full items-center justify-center overflow-hidden bg-[#090705]">
@@ -98,6 +141,32 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
             className="absolute inset-0 h-full w-full object-contain"
           />
         )}
+
+        {/* Flocons discrets derrière la fenêtre du salon (ou sur les bords pour arbre personnalisé) */}
+        {profile.isCustomDriveTree ? (
+          <SnowCanvas density={36} className="opacity-55" />
+        ) : (
+          <div
+            aria-hidden="true"
+            style={{
+              left: snowWindow.left,
+              top: snowWindow.top,
+              width: snowWindow.width,
+              height: snowWindow.height,
+            }}
+            className="pointer-events-none absolute overflow-hidden opacity-75"
+          >
+            <SnowCanvas density={snowWindow.density} />
+          </div>
+        )}
+
+        {/* Variateur de lumière du soir (tamise la pièce tout en préservant l'éclat des cases) */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 bg-[#040302] transition-opacity duration-300 ${
+            nightDimmerEnabled ? 'opacity-42' : 'opacity-0'
+          }`}
+        />
 
         {/* Lueur tamisée & crépitement visuel de la cheminée */}
         {!profile.isCustomDriveTree && (
@@ -133,7 +202,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
           </div>
         )}
 
-        {/* Discret bandeau supérieur transparent avec compte à rebours */}
+        {/* Discret bandeau supérieur transparent avec compte à rebours & variateur */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between bg-gradient-to-b from-[#080705]/75 via-[#080705]/30 to-transparent px-3.5 pt-2.5 pb-6">
           <div>
             <p className="font-display text-base sm:text-lg font-semibold text-white drop-shadow">
@@ -164,9 +233,33 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
 
             <button
               type="button"
+              onClick={onToggleNightDimmer}
+              className={`flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border backdrop-blur-sm transition-colors ${
+                nightDimmerEnabled
+                  ? 'border-[#E5A95C]/50 bg-[#D97736]/30 text-[#FFE8B8]'
+                  : 'border-white/15 bg-[#0A1712]/75 text-[#CBDAD3] hover:bg-[#142B22]'
+              }`}
+              aria-label={
+                nightDimmerEnabled
+                  ? 'Rétablir la luminosité du salon'
+                  : 'Tamiser davantage la lumière du salon'
+              }
+              title={
+                nightDimmerEnabled ? 'Ambiance nuit calme activée' : 'Tamiser le salon'
+              }
+            >
+              {nightDimmerEnabled ? (
+                <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setDrawerOpen(true)}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0A1712]/75 px-2.5 py-1 text-[11px] font-medium text-[#F2F6F4] backdrop-blur-sm transition-colors hover:bg-[#142B22]"
-              title="Voir les cadeaux, réactions et bons ouverts"
+              title="Voir les cadeaux et l'album souvenirs"
             >
               <Gift className="h-3.5 w-3.5 text-[#E5A95C]" aria-hidden="true" />
               <span className="tabular-nums">{openedCount}</span>
@@ -225,7 +318,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
         )}
       </div>
 
-      {/* Tiroir discret des souvenirs, réactions & bons ouverts */}
+      {/* Tiroir : Cadeaux ouverts & Album Souvenirs de décembre */}
       {drawerOpen && (
         <div
           className="fixed inset-0 z-40 flex justify-end bg-black/60 backdrop-blur-xs"
@@ -233,7 +326,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
         >
           <aside
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-sm flex-col border-l border-white/10 bg-[#0E2019] p-6 text-[#F2F6F4] shadow-2xl"
+            className="flex h-full w-full max-w-md flex-col border-l border-white/10 bg-[#0E2019] p-6 text-[#F2F6F4] shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -241,7 +334,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
                   Salon de {profile.name} · {countdownText}
                 </p>
                 <h2 className="font-display text-xl font-semibold text-white">
-                  Cadeaux ouverts ({openedCount} / 24)
+                  Souvenirs de décembre ({openedCount} / 24)
                 </h2>
               </div>
               <button
@@ -251,6 +344,32 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
                 aria-label="Fermer"
               >
                 <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Onglets Cadeaux / Album souvenirs */}
+            <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-[#081510] p-1">
+              <button
+                type="button"
+                onClick={() => setDrawerTab('gifts')}
+                className={`min-h-[38px] rounded-lg px-3 text-xs font-medium transition-colors ${
+                  drawerTab === 'gifts'
+                    ? 'bg-[#163025] text-[#F6D28B]'
+                    : 'text-[#9CB3A8] hover:text-white'
+                }`}
+              >
+                Cadeaux ouverts
+              </button>
+              <button
+                type="button"
+                onClick={() => setDrawerTab('album')}
+                className={`min-h-[38px] rounded-lg px-3 text-xs font-medium transition-colors ${
+                  drawerTab === 'album'
+                    ? 'bg-[#163025] text-[#F6D28B]'
+                    : 'text-[#9CB3A8] hover:text-white'
+                }`}
+              >
+                Album souvenirs
               </button>
             </div>
 
@@ -267,9 +386,9 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
                   Aucun cadeau déposé pour l'instant. Touchez une pastille dorée sur le sapin pour
                   ouvrir la surprise du jour.
                 </p>
-              ) : (
+              ) : drawerTab === 'gifts' ? (
                 <div className="grid grid-cols-3 gap-2.5">
-                  {sortedOpened.map((day) => {
+                  {sortedOpened.map((day, idx) => {
                     const hasVoucher = Boolean(profile.days[day]?.voucherText);
                     const redeemed = Boolean(progress.redeemedVouchers[day]);
                     const hasReactionOrNote = Boolean(
@@ -280,6 +399,7 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
                         key={day}
                         type="button"
                         onClick={() => {
+                          setAlbumIndex(idx);
                           setDrawerOpen(false);
                           onOrnamentClick(day);
                         }}
@@ -304,6 +424,108 @@ export const AdventTreeStage: React.FC<AdventTreeStageProps> = ({
                     );
                   })}
                 </div>
+              ) : (
+                /* Vue Diaporama Album Souvenirs de décembre */
+                albumSurprise && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAlbumIndex(
+                            (safeAlbumIdx - 1 + sortedOpened.length) %
+                              sortedOpened.length
+                          )
+                        }
+                        disabled={sortedOpened.length <= 1}
+                        className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-white/10 bg-[#142B22] text-[#E2ECE7] disabled:opacity-40"
+                        aria-label="Souvenir précédent"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+
+                      <div className="text-center">
+                        <p className="font-display text-lg font-semibold text-white">
+                          {albumDay} Décembre
+                        </p>
+                        <p className="text-[11px] text-[#9CB3A8] tabular-nums">
+                          Souvenir {safeAlbumIdx + 1} / {sortedOpened.length}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAlbumIndex((safeAlbumIdx + 1) % sortedOpened.length)
+                        }
+                        disabled={sortedOpened.length <= 1}
+                        className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-white/10 bg-[#142B22] text-[#E2ECE7] disabled:opacity-40"
+                        aria-label="Souvenir suivant"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#12271F] p-4 space-y-3">
+                      {albumSurprise.videoUrl && (
+                        <div className="flex items-center gap-2 rounded-xl bg-[#081510] px-3 py-2 text-xs text-[#F6D28B]">
+                          <Film className="h-4 w-4 shrink-0" />
+                          <span>Contient une vidéo souvenir</span>
+                        </div>
+                      )}
+
+                      {albumSurprise.imageUrl && (
+                        <div className="overflow-hidden rounded-xl bg-[#081510]">
+                          <img
+                            src={albumSurprise.imageUrl}
+                            alt={`Souvenir du ${albumDay} décembre`}
+                            referrerPolicy="no-referrer"
+                            className="max-h-60 w-full object-contain"
+                          />
+                        </div>
+                      )}
+
+                      {albumSurprise.text && (
+                        <p className="font-display text-sm italic leading-relaxed text-[#F2F6F4]">
+                          « {albumSurprise.text} »
+                        </p>
+                      )}
+
+                      {albumSurprise.voucherText && (
+                        <p className="rounded-xl border border-[#E5A95C]/30 bg-[#0A1A14] p-3 text-xs text-[#F6D28B]">
+                          Bon : {albumSurprise.voucherText}
+                        </p>
+                      )}
+
+                      {(progress.reactions?.[albumDay] ||
+                        progress.notes?.[albumDay]) && (
+                        <div className="border-t border-white/10 pt-3 text-xs text-[#CBDAD3] space-y-1">
+                          {progress.reactions?.[albumDay] && (
+                            <p className="font-medium text-[#E5A95C]">
+                              Réaction : {REACTION_LABELS[progress.reactions[albumDay]]}
+                            </p>
+                          )}
+                          {progress.notes?.[albumDay] && (
+                            <p className="italic text-[#D0DDD6]">
+                              Mot : « {progress.notes[albumDay]} »
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrawerOpen(false);
+                          onOrnamentClick(albumDay);
+                        }}
+                        className="w-full min-h-[40px] rounded-xl bg-[#D97736]/25 border border-[#E5A95C]/35 text-xs font-medium text-[#F6D28B] hover:bg-[#D97736]/35"
+                      >
+                        Ouvrir la carte complète
+                      </button>
+                    </div>
+                  </div>
+                )
               )}
             </div>
           </aside>

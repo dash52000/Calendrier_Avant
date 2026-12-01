@@ -43,6 +43,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   activeProfileId: null,
   soundEnabled: true,
   musicBoxEnabled: false,
+  nightDimmerEnabled: false,
   previewUnlocked: false,
   simulatedDay: null,
   customApiKey: GOOGLE_API_KEY,
@@ -455,6 +456,17 @@ export default function App() {
     setViewingHome(true);
   };
 
+  const handleResetProfileProgress = (profileId: string) => {
+    setProgressMap((prev) => {
+      const next = {...prev};
+      delete next[profileId];
+      return next;
+    });
+    if (activeProfile?.id === profileId) {
+      setSelectedDay(null);
+    }
+  };
+
   const handleResetProgress = () => {
     setProgressMap({});
     setSelectedDay(null);
@@ -511,6 +523,13 @@ export default function App() {
             effectiveDecemberDay={effectiveDecemberDay}
             previewUnlocked={settings.previewUnlocked}
             simulatedDay={settings.simulatedDay}
+            nightDimmerEnabled={settings.nightDimmerEnabled}
+            onToggleNightDimmer={() =>
+              setSettings((prev) => ({
+                ...prev,
+                nightDimmerEnabled: !prev.nightDimmerEnabled,
+              }))
+            }
             shakingDay={shakingDay}
             lockedNotice={lockedNotice}
             loadingContent={loadingProfileContent}
@@ -556,6 +575,7 @@ export default function App() {
       <SettingsModal
         isOpen={settingsOpen}
         settings={settings}
+        profiles={profiles}
         sourceMode={sourceMode}
         onClose={() => setSettingsOpen(false)}
         onUnlockSession={() =>
@@ -566,6 +586,7 @@ export default function App() {
         }
         onConnectDrive={handleConnectDrive}
         onUseDemo={handleUseDemo}
+        onResetProfileProgress={handleResetProfileProgress}
         onResetProgress={handleResetProgress}
       />
 

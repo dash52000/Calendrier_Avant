@@ -1,29 +1,33 @@
 import {CheckCircle2, FolderSync, KeyRound, Lock, RotateCcw, Sparkles, X} from 'lucide-react';
 import React, {useEffect, useState} from 'react';
 import {DEFAULT_ADMIN_PIN} from '../config/adventConfig';
-import {AppSettings, DataSourceMode} from '../types/advent';
+import {AdventProfile, AppSettings, DataSourceMode} from '../types/advent';
 
 interface SettingsModalProps {
   isOpen: boolean;
   settings: AppSettings;
+  profiles: AdventProfile[];
   sourceMode: DataSourceMode;
   onClose: () => void;
   onUnlockSession: () => void;
   onUpdateSettings: (partial: Partial<AppSettings>) => void;
   onConnectDrive: (apiKey: string, folderId: string) => Promise<{ok: boolean; message: string}>;
   onUseDemo: () => void;
+  onResetProfileProgress: (profileId: string) => void;
   onResetProgress: () => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   settings,
+  profiles,
   sourceMode,
   onClose,
   onUnlockSession,
   onUpdateSettings,
   onConnectDrive,
   onUseDemo,
+  onResetProfileProgress,
   onResetProgress,
 }) => {
   const [pinInput, setPinInput] = useState('');
@@ -38,6 +42,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     message: string;
   } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmProfileReset, setConfirmProfileReset] = useState(false);
+  const [selectedResetProfileId, setSelectedResetProfileId] = useState<string>(
+    settings.activeProfileId ?? profiles[0]?.id ?? ''
+  );
 
   useEffect(() => {
     if (isOpen) {
@@ -45,11 +53,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setPinError(false);
       setDriveFeedback(null);
       setConfirmReset(false);
+      setConfirmProfileReset(false);
+      setSelectedResetProfileId(settings.activeProfileId ?? profiles[0]?.id ?? '');
       setApiKeyInput(settings.customApiKey);
       setFolderIdInput(settings.customRootFolderId);
       setUnlockedInModal(settings.previewUnlocked);
     }
-  }, [isOpen, settings.customApiKey, settings.customRootFolderId, settings.previewUnlocked]);
+  }, [
+    isOpen,
+    settings.customApiKey,
+    settings.customRootFolderId,
+    settings.previewUnlocked,
+    settings.activeProfileId,
+    profiles,
+  ]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -330,35 +347,85 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </form>
 
-            {/* Section 3 : Réinitialisation locale */}
-            <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#12271F] p-4">
+            {/* Section 3 : Réinitialisation locale par profil ou globale */}
+            <div className="space-y-4 rounded-2xl border border-white/10 bg-[#12271F] p-4">
               <div>
                 <p className="text-xs font-semibold text-white">Progression locale</p>
                 <p className="text-[11px] text-[#9CB3A8]">
-                  Efface les cases ouvertes et bons validés sur cet appareil.
+                  Réinitialisez un seul membre de la famille ou l'ensemble des profils.
                 </p>
               </div>
-              {!confirmReset ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(true)}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-xs font-medium text-[#CBDAD3] hover:bg-white/5 hover:text-white"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Réinitialiser
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onResetProgress();
-                    setConfirmReset(false);
-                  }}
-                  className="min-h-[44px] shrink-0 rounded-xl bg-red-600/85 px-3 py-2 text-xs font-semibold text-white hover:bg-red-600"
-                >
-                  Confirmer
-                </button>
+
+              {profiles.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                  <select
+                    value={selectedResetProfileId}
+                    onChange={(e) => {
+                      setSelectedResetProfileId(e.target.value);
+                      setConfirmProfileReset(false);
+                    }}
+                    aria-label="Profil à réinitialiser"
+                    className="min-h-[40px] flex-1 rounded-xl border border-white/15 bg-[#07120E] px-3 py-1.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-[#E5A95C]"
+                  >
+                    {profiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  {!confirmProfileReset ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmProfileReset(true)}
+                      className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-white/15 px-3 py-1.5 text-xs font-medium text-[#CBDAD3] hover:bg-white/5 hover:text-white"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      Réinitialiser ce profil
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (selectedResetProfileId) {
+                          onResetProfileProgress(selectedResetProfileId);
+                        }
+                        setConfirmProfileReset(false);
+                      }}
+                      className="min-h-[40px] shrink-0 rounded-xl bg-red-600/85 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-600"
+                    >
+                      Confirmer ce profil
+                    </button>
+                  )}
+                </div>
               )}
+
+              <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-3">
+                <span className="text-[11px] text-[#9CB3A8]">
+                  Tout effacer sur cet appareil
+                </span>
+                {!confirmReset ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(true)}
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-white/15 px-3 py-1.5 text-xs font-medium text-[#CBDAD3] hover:bg-white/5 hover:text-white"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Tout réinitialiser
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onResetProgress();
+                      setConfirmReset(false);
+                    }}
+                    className="min-h-[40px] shrink-0 rounded-xl bg-red-600/85 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-600"
+                  >
+                    Confirmer tout
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}

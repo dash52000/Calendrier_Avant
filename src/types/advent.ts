@@ -42,6 +42,7 @@ export interface AppSettings {
   activeProfileId: string | null;
   soundEnabled: boolean;
   musicBoxEnabled: boolean;
+  nightDimmerEnabled: boolean;
   previewUnlocked: boolean;
   simulatedDay: number | null;
   customApiKey: string;
